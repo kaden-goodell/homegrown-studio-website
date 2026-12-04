@@ -3,6 +3,7 @@ import { createLogger } from '@lib/logger'
 import { providers } from '@config/providers'
 import { reportServerEvent } from '@lib/posthog-server'
 import { rateLimited } from '@lib/rate-limit'
+import { resubscribe } from '@lib/newsletter'
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
   const logger = createLogger('api:customer:subscribe')
@@ -22,6 +23,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     }
 
     await providers.customer.subscribe(body.email)
+    // Signing up again undoes an earlier newsletter unsubscribe.
+    await resubscribe(String(body.email)).catch(() => {})
 
     // M5: no email in the log.
     logger.info('Customer subscribed', { duration_ms: Date.now() - startTime })

@@ -1,0 +1,55 @@
+---
+export const prerender = false
+
+import Layout from '@layouts/Layout.astro'
+import { tokenValid, unsubscribe, isUnsubscribed } from '@lib/newsletter'
+
+/**
+ * The newsletter's unsubscribe link (Kaden, 4 Dec 2026). Opening the link only
+ * asks; the button does it (a POST), so an email app that pre-opens links
+ * can't unsubscribe someone by accident.
+ */
+const email = Astro.url.searchParams.get('e') ?? ''
+const token = Astro.url.searchParams.get('t') ?? ''
+const valid = tokenValid(email, token)
+let state: 'ask' | 'done' | 'bad' = valid ? 'ask' : 'bad'
+if (valid && Astro.request.method === 'POST') {
+  await unsubscribe(email, 'link')
+  state = 'done'
+} else if (valid && (await isUnsubscribed(email))) {
+  state = 'done'
+}
+const btn = 'padding: 0.75rem 1.4rem; border-radius: 999px; background: var(--color-primary); color: #fff; font-size: 1rem; font-weight: 600; border: 0; cursor: pointer;'
+---
+
+<Layout title="Unsubscribe" description="Stop getting Hometown Studio emails." noindex>
+  <section class="max-w-xl mx-auto px-4 sm:px-6 py-24">
+    <div
+      class="fade-in"
+      style="background: rgba(255,255,255,0.75); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(var(--color-primary-rgb),0.16); border-radius: 1.5rem; box-shadow: 0 24px 60px rgba(var(--color-primary-rgb),0.16); padding: 2.5rem 1.75rem; text-align: center;"
+    >
+      {state === 'ask' && (
+        <>
+          <h1 class="text-3xl font-heading font-bold" style="color: var(--color-dark);">Unsubscribe?</h1>
+          <p class="text-base mt-4" style="color: var(--color-muted);">We’ll stop sending newsletters to <strong style="color: var(--color-dark);">{email}</strong>. You’ll still get booking confirmations.</p>
+          <form method="post" class="mt-8">
+            <button type="submit" style={btn}>Unsubscribe</button>
+          </form>
+        </>
+      )}
+      {state === 'done' && (
+        <>
+          <h1 class="text-3xl font-heading font-bold" style="color: var(--color-dark);">You’re unsubscribed</h1>
+          <p class="text-base mt-4" style="color: var(--color-muted);">We won’t send newsletters to {email} anymore. Thanks for crafting with us!</p>
+          <p class="text-sm mt-6"><a href="/newsletter" class="underline" style="color: var(--color-primary);">Changed your mind? Sign up again</a></p>
+        </>
+      )}
+      {state === 'bad' && (
+        <>
+          <h1 class="text-3xl font-heading font-bold" style="color: var(--color-dark);">This link didn’t work</h1>
+          <p class="text-base mt-4" style="color: var(--color-muted);">Text us at (256) 464-1710 or reply to the email and we’ll take you off the list.</p>
+        </>
+      )}
+    </div>
+  </section>
+</Layout>
