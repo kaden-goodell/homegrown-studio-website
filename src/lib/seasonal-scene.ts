@@ -232,7 +232,8 @@ function cloverPath(): Path2D {
 }
 function cloverStem(): Path2D {
   const p = new Path2D()
-  p.moveTo(0, 0); p.bezierCurveTo(0.05, 0.5, 0.25, 0.85, 0.55, 1.15)
+  // Straight down through the gap between the bottom leaves, curving a little at the end.
+  p.moveTo(0, 0.1); p.quadraticCurveTo(0.02, 0.8, 0.24, 1.3)
   return p
 }
 let stemP: Path2D | null = null
@@ -279,7 +280,7 @@ export function drawDrifters(ctx: CanvasRenderingContext2D, ds: Drifter[], seaso
       ctx.scale(d.size, d.size * (0.35 + 0.65 * Math.abs(Math.cos(d.tumble))))
       if (season === 'clover') {
         ctx.strokeStyle = '#2e6b34'
-        ctx.lineWidth = 0.11
+        ctx.lineWidth = 0.1
         ctx.lineCap = 'round'
         ctx.stroke(stemP!)
       }
