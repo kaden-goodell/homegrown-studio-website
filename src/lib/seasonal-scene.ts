@@ -1,7 +1,11 @@
 /**
  * The seasonal sky behind every page (drawn by Shimmer.tsx):
- *   winter (Dec–Feb) snowflakes
- *   otherwise        nothing here — Shimmer keeps its glitter
+ *   winter (Dec–Jan)  snowflakes
+ *   hearts (Feb)      hearts in many pinks and reds (Kaden, 4 Dec 2026)
+ *   clover (Mar)      four-leaf clovers (Kaden, 4 Dec 2026)
+ *   otherwise         nothing here — Shimmer keeps its glitter
+ * Spring petals (pink and white blossoms) are built and can be previewed with
+ * ?season=petals, not on by date until Kaden picks April/May.
  * Fall leaves are built and can be previewed with ?season=fall, but are not
  * on by date (Kaden, 9 Oct 2026: "no leaves… keep the Christmas ones").
  *
@@ -9,13 +13,17 @@
  * the season rule and the motion can be tested on their own.
  */
 
-export type Season = 'fall' | 'winter' | 'glitter'
+export type Season = 'fall' | 'winter' | 'hearts' | 'clover' | 'petals' | 'glitter'
+export type Drifting = Drifting
+const SEASONS: Season[] = ['fall', 'winter', 'hearts', 'clover', 'petals', 'glitter']
 
 /** Which sky a studio-local date gets. `override` (from ?season=) wins when valid. */
 export function seasonFor(date: Date, override?: string | null): Season {
-  if (override === 'fall' || override === 'winter' || override === 'glitter') return override
+  if (override && (SEASONS as string[]).includes(override)) return override as Season
   const month = date.getMonth() // 0 = January
-  if (month === 11 || month <= 1) return 'winter'
+  if (month === 11 || month === 0) return 'winter'
+  if (month === 1) return 'hearts'
+  if (month === 2) return 'clover'
   return 'glitter'
 }
 
@@ -45,22 +53,49 @@ export interface Drifter {
 
 const LEAF_COLORS = ['#b5532a', '#c8692b', '#c99a2e', '#8f3a22', '#a8742c', '#7d6b33']
 const SNOW_COLORS = ['#a9bccd', '#b9c9d8', '#9fb3c6', '#c5d2de']
+const HEART_COLORS = ['#e8436b', '#f06292', '#d81b4a', '#ff8fab', '#c2185b', '#f48fb1', '#e53935', '#ff6f91', '#b71c3c', '#f7a1b8']
+const CLOVER_COLORS = ['#3f9a4c', '#4caf50', '#2e7d32', '#66bb6a', '#3b8f5a']
+const PETAL_COLORS = ['#f2a7bb', '#ec8fa9', '#f4b6c6', '#e77d9b', '#f7c3d0']
 
 // Per laptop-sized screen, scaled by area (same rule as the glitter).
-const PER_SCREEN: Record<Exclude<Season, 'glitter'>, number> = { fall: 30, winter: 80 }
+const PER_SCREEN: Record<Drifting, number> = { fall: 30, winter: 80, hearts: 34, clover: 26, petals: 40 }
 const REFERENCE_AREA = 1440 * 900
 const MIN_COUNT = 8
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
 
-export function countFor(season: Exclude<Season, 'glitter'>, width: number, height: number): number {
+export function countFor(season: Drifting, width: number, height: number): number {
   const per = PER_SCREEN[season]
   const scaled = Math.round(per * ((width * height) / REFERENCE_AREA))
   return Math.max(MIN_COUNT, Math.min(Math.round(per * 1.5), scaled))
 }
 
-function makeDrifter(season: Exclude<Season, 'glitter'>, width: number, height: number, anywhere: boolean): Drifter {
+/** Shapes that turn over in the air like a leaf (everything but snow). */
+const tumbles = (season: Drifting) => season !== 'winter'
+
+function makeDrifter(season: Drifting, width: number, height: number, anywhere: boolean): Drifter {
+  if (season === 'hearts' || season === 'clover' || season === 'petals') {
+    const size = season === 'hearts' ? rand(6, 13) : season === 'clover' ? rand(8, 14) : rand(5, 10)
+    return {
+      x: rand(-40, width + 40),
+      y: anywhere ? rand(-40, height) : rand(-80, -20),
+      size,
+      color: pick(season === 'hearts' ? HEART_COLORS : season === 'clover' ? CLOVER_COLORS : PETAL_COLORS),
+      opacity: rand(0.4, 0.7),
+      fall: rand(14, 26) + size * 0.7,
+      swayAmp: rand(14, 40),
+      swayRate: rand(0.5, 1.1),
+      swayPhase: rand(0, Math.PI * 2),
+      angle: rand(-0.5, 0.5),
+      spin: rand(-0.6, 0.6),
+      tumble: rand(0, Math.PI * 2),
+      tumbleRate: rand(0.6, 1.6),
+      catchWind: rand(0.6, 1.2),
+      vx: 0,
+      shape: 0,
+    }
+  }
   const leaf = season === 'fall'
   const size = leaf ? rand(10, 22) : rand(2, 6.5)
   return {
@@ -85,7 +120,7 @@ function makeDrifter(season: Exclude<Season, 'glitter'>, width: number, height: 
   }
 }
 
-export function createDrifters(season: Exclude<Season, 'glitter'>, width: number, height: number): Drifter[] {
+export function createDrifters(season: Drifting, width: number, height: number): Drifter[] {
   return Array.from({ length: countFor(season, width, height) }, () => makeDrifter(season, width, height, true))
 }
 
@@ -104,17 +139,17 @@ export function breezeAt(t: number): number {
 }
 
 /** Move every drifter forward by dt seconds; ones that leave the screen come back in at the top. */
-export function stepDrifters(ds: Drifter[], season: Exclude<Season, 'glitter'>, t: number, dt: number, width: number, height: number): void {
+export function stepDrifters(ds: Drifter[], season: Drifting, t: number, dt: number, width: number, height: number): void {
   const wind = breezeAt(t)
   for (let i = 0; i < ds.length; i++) {
     const d = ds[i]
     // Ease toward the breeze (inertia), so a gust builds instead of jerking.
     d.vx += (wind * d.catchWind - d.vx) * Math.min(1, dt * 0.8)
     d.swayPhase += d.swayRate * dt
-    d.angle += d.spin * dt + (season === 'fall' ? Math.cos(d.swayPhase) * 0.35 * dt : 0)
+    d.angle += d.spin * dt + (tumbles(season) ? Math.cos(d.swayPhase) * 0.35 * dt : 0)
     d.tumble += d.tumbleRate * dt
     // A leaf slows as it swings sideways (it "floats" at the end of each swing).
-    const lift = season === 'fall' ? 0.75 + 0.25 * Math.abs(Math.cos(d.swayPhase)) : 1
+    const lift = tumbles(season) ? 0.75 + 0.25 * Math.abs(Math.cos(d.swayPhase)) : 1
     d.x += (d.vx + Math.cos(d.swayPhase) * d.swayAmp * d.swayRate) * dt
     d.y += d.fall * lift * dt
     if (d.y > height + 40 || d.x > width + 80 || d.x < -80) {
@@ -167,6 +202,44 @@ function leafPath(shape: number): Path2D {
 
 let leafPaths: Path2D[] | null = null
 let flakePath: Path2D | null = null
+let heartP: Path2D | null = null
+let cloverP: Path2D | null = null
+let petalP: Path2D | null = null
+
+/** A heart on a unit box, point at the bottom. */
+function heartPath(): Path2D {
+  const p = new Path2D()
+  p.moveTo(0, 0.9)
+  p.bezierCurveTo(-0.15, 0.75, -1, 0.25, -1, -0.3)
+  p.bezierCurveTo(-1, -0.85, -0.35, -1.05, 0, -0.5)
+  p.bezierCurveTo(0.35, -1.05, 1, -0.85, 1, -0.3)
+  p.bezierCurveTo(1, 0.25, 0.15, 0.75, 0, 0.9)
+  p.closePath()
+  return p
+}
+
+/** Four heart-shaped leaves around the middle, with a little stem. */
+function cloverPath(): Path2D {
+  const p = new Path2D()
+  for (let k = 0; k < 4; k++) {
+    const m = new DOMMatrix().rotate(k * 90).translate(0, -0.48).scale(0.5)
+    p.addPath(heartPath(), m)
+  }
+  p.moveTo(0.04, 0.1); p.quadraticCurveTo(0.2, 0.6, 0.45, 1.05); p.lineTo(0.38, 1.08); p.quadraticCurveTo(0.12, 0.62, -0.04, 0.12)
+  return p
+}
+
+/** A blossom petal: rounded, with a small notch at the tip. */
+function petalPath(): Path2D {
+  const p = new Path2D()
+  p.moveTo(0, 1)
+  p.bezierCurveTo(-0.75, 0.55, -0.6, -0.75, -0.12, -0.95)
+  p.lineTo(0, -0.78)
+  p.lineTo(0.12, -0.95)
+  p.bezierCurveTo(0.6, -0.75, 0.75, 0.55, 0, 1)
+  p.closePath()
+  return p
+}
 
 function snowflake(): Path2D {
   const p = new Path2D()
@@ -182,15 +255,23 @@ function snowflake(): Path2D {
   return p
 }
 
-export function drawDrifters(ctx: CanvasRenderingContext2D, ds: Drifter[], season: Exclude<Season, 'glitter'>, fade = 1): void {
+export function drawDrifters(ctx: CanvasRenderingContext2D, ds: Drifter[], season: Drifting, fade = 1): void {
   if (season === 'fall' && !leafPaths) leafPaths = [leafPath(0), leafPath(1), leafPath(2)]
   if (season === 'winter' && !flakePath) flakePath = snowflake()
+  if (season === 'hearts' && !heartP) heartP = heartPath()
+  if (season === 'clover' && !cloverP) cloverP = cloverPath()
+  if (season === 'petals' && !petalP) petalP = petalPath()
   for (const d of ds) {
     ctx.save()
     ctx.globalAlpha = d.opacity * fade
     ctx.translate(d.x, d.y)
     ctx.rotate(d.angle)
-    if (season === 'fall') {
+    if (season === 'hearts' || season === 'clover' || season === 'petals') {
+      // Turning over gently as it falls, like the leaves.
+      ctx.scale(d.size, d.size * (0.35 + 0.65 * Math.abs(Math.cos(d.tumble))))
+      ctx.fillStyle = d.color
+      ctx.fill(season === 'hearts' ? heartP! : season === 'clover' ? cloverP! : petalP!)
+    } else if (season === 'fall') {
       // Turning over in the air: the leaf narrows as it flips edge-on.
       ctx.scale(d.size, d.size * (0.25 + 0.75 * Math.abs(Math.cos(d.tumble))))
       ctx.fillStyle = d.color
