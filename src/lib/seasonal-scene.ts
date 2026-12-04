@@ -58,7 +58,7 @@ const CLOVER_COLORS = ['#3f9a4c', '#4caf50', '#2e7d32', '#66bb6a', '#3b8f5a']
 const PETAL_COLORS = ['#f2a7bb', '#ec8fa9', '#f4b6c6', '#e77d9b', '#f7c3d0']
 
 // Per laptop-sized screen, scaled by area (same rule as the glitter).
-const PER_SCREEN: Record<Drifting, number> = { fall: 30, winter: 80, hearts: 34, clover: 26, petals: 40 }
+const PER_SCREEN: Record<Drifting, number> = { fall: 30, winter: 80, hearts: 34, clover: 22, petals: 40 }
 const REFERENCE_AREA = 1440 * 900
 const MIN_COUNT = 8
 
@@ -76,7 +76,7 @@ const tumbles = (season: Drifting) => season !== 'winter'
 
 function makeDrifter(season: Drifting, width: number, height: number, anywhere: boolean): Drifter {
   if (season === 'hearts' || season === 'clover' || season === 'petals') {
-    const size = season === 'hearts' ? rand(6, 13) : season === 'clover' ? rand(8, 14) : rand(5, 10)
+    const size = season === 'hearts' ? rand(6, 13) : season === 'clover' ? rand(11, 18) : rand(5, 10)
     return {
       x: rand(-40, width + 40),
       y: anywhere ? rand(-40, height) : rand(-80, -20),
@@ -218,16 +218,24 @@ function heartPath(): Path2D {
   return p
 }
 
-/** Four heart-shaped leaves around the middle, with a little stem. */
+/**
+ * Four separate heart-shaped leaves that only meet in the middle (Kaden,
+ * 4 Dec 2026: the first, overlapping version "doesn't really look like
+ * clover"). The stem is drawn on its own (cloverStem) in a darker green.
+ */
 function cloverPath(): Path2D {
   const p = new Path2D()
   for (let k = 0; k < 4; k++) {
-    const m = new DOMMatrix().rotate(k * 90).translate(0, -0.48).scale(0.5)
-    p.addPath(heartPath(), m)
+    p.addPath(heartPath(), new DOMMatrix().rotate(45 + k * 90).translate(0, -0.58).scale(0.44))
   }
-  p.moveTo(0.04, 0.1); p.quadraticCurveTo(0.2, 0.6, 0.45, 1.05); p.lineTo(0.38, 1.08); p.quadraticCurveTo(0.12, 0.62, -0.04, 0.12)
   return p
 }
+function cloverStem(): Path2D {
+  const p = new Path2D()
+  p.moveTo(0, 0); p.bezierCurveTo(0.05, 0.5, 0.25, 0.85, 0.55, 1.15)
+  return p
+}
+let stemP: Path2D | null = null
 
 /** A blossom petal: rounded, with a small notch at the tip. */
 function petalPath(): Path2D {
@@ -259,7 +267,7 @@ export function drawDrifters(ctx: CanvasRenderingContext2D, ds: Drifter[], seaso
   if (season === 'fall' && !leafPaths) leafPaths = [leafPath(0), leafPath(1), leafPath(2)]
   if (season === 'winter' && !flakePath) flakePath = snowflake()
   if (season === 'hearts' && !heartP) heartP = heartPath()
-  if (season === 'clover' && !cloverP) cloverP = cloverPath()
+  if (season === 'clover' && !cloverP) { cloverP = cloverPath(); stemP = cloverStem() }
   if (season === 'petals' && !petalP) petalP = petalPath()
   for (const d of ds) {
     ctx.save()
@@ -269,6 +277,12 @@ export function drawDrifters(ctx: CanvasRenderingContext2D, ds: Drifter[], seaso
     if (season === 'hearts' || season === 'clover' || season === 'petals') {
       // Turning over gently as it falls, like the leaves.
       ctx.scale(d.size, d.size * (0.35 + 0.65 * Math.abs(Math.cos(d.tumble))))
+      if (season === 'clover') {
+        ctx.strokeStyle = '#2e6b34'
+        ctx.lineWidth = 0.11
+        ctx.lineCap = 'round'
+        ctx.stroke(stemP!)
+      }
       ctx.fillStyle = d.color
       ctx.fill(season === 'hearts' ? heartP! : season === 'clover' ? cloverP! : petalP!)
     } else if (season === 'fall') {
