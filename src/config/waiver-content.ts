@@ -105,7 +105,7 @@ export const waiverContent = {
     photoHeading: 'Photos at the studio',
     /** Defaults to yes; opting out never affects participation. */
     photoNote:
-      'We sometimes photograph activities for our website and social media. Opt out here if you’d rather not — it doesn’t affect participation.',
+      'We sometimes photograph activities for our website, social media and ads. Opt out here if you’d rather not — it doesn’t affect participation.',
     photoYes: 'Yes — photos that include my household are OK (first names at most)',
     photoNo: 'No — please leave my household out of marketing photos and video',
     agreementHeading: 'The agreement',

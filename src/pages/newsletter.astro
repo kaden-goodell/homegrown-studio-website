@@ -1,0 +1,19 @@
+---
+export const prerender = true
+
+import Layout from '@layouts/Layout.astro'
+import Newsletter from '@components/shared/Newsletter'
+---
+
+<!-- A page of its own so emails, posts and texts can link straight to the signup
+     (Kaden, 4 Dec 2026: "the newsletter might need its own page so we can link to it"). -->
+<Layout
+  title="Get new workshops first"
+  description="Our workshops fill up. Get an email when new ones go on sale at Hometown Studio in Madison, AL, plus what's coming up at the studio."
+>
+  <section class="px-4 pb-20" style="padding-top: 5.5rem;">
+    <div class="glass rounded-2xl max-w-2xl mx-auto px-8 py-14 sm:px-14 fade-in">
+      <Newsletter client:load headingTag="h1" />
+    </div>
+  </section>
+</Layout>

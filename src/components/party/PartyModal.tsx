@@ -1014,9 +1014,12 @@ export default function PartyModal({ onClose, initialStart, initialCraftId, init
         })
       }
       identifyBooker(contact.email, contact.firstName, contact.lastName)
-      trackPaymentCompleted((typeof data.totalCharged === 'number' ? data.totalCharged : deposit) / 100, {
+      const chargedCents = typeof data.totalCharged === 'number' ? data.totalCharged : deposit
+      trackPaymentCompleted(chargedCents / 100, {
         kind: 'party',
         transactionId: newBookingId,
+        // Ads learn what a party is worth (its estimated total), not just the deposit.
+        metaValue: Math.max(chargedCents, summary.estimatedTotalCents) / 100,
         items: [craftItem(selectedCraft, people)],
         extra: { guests: people, craft: selectedCraft.name, expected_craft_revenue: (selectedCraft.perHeadCents * people) / 100 },
       })

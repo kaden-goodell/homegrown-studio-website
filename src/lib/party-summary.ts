@@ -65,6 +65,10 @@ export interface PartySummary {
   atStudio: SummaryLine[]
   /** "about $500", or "" until a craft is chosen. */
   estimatedTotal: string
+  /** The low end of that estimate, in cents (0 until a craft is chosen). Reported
+   *  to Meta as a party booking's value, so ads see what a party is worth, not
+   *  just the deposit. */
+  estimatedTotalCents: number
   /** "Pay $300 and reserve Oct 17" */
   payLabel: string
 }
@@ -116,6 +120,7 @@ export function partySummary(input: PartySummaryInput): PartySummary {
 
   const atStudio: SummaryLine[] = []
   let estimatedTotal = ''
+  let estimatedTotalCents = 0
   if (input.craft) {
     const low = input.craft.perHeadCents
     const high = Math.max(low, input.craft.perHeadMaxCents ?? low)
@@ -135,6 +140,7 @@ export function partySummary(input: PartySummaryInput): PartySummary {
               note: `${guests} guests × ${range(low, high)}, less your ${formatMoney(charge)}.`,
             },
       )
+      estimatedTotalCents = otherCents + partyEstimateCents(terms, lowTotal)
       estimatedTotal = `about ${range(
         otherCents + partyEstimateCents(terms, lowTotal),
         otherCents + partyEstimateCents(terms, highTotal),
@@ -145,6 +151,7 @@ export function partySummary(input: PartySummaryInput): PartySummary {
         amount: `about ${range(lowTotal, highTotal)}`,
         note: `Only for guests who come. Minimum ${minGuests} crafts.`,
       })
+      estimatedTotalCents = dueTodayCents + lowTotal
       estimatedTotal = `about ${range(dueTodayCents + lowTotal, dueTodayCents + highTotal)}`
     }
   }
@@ -155,6 +162,7 @@ export function partySummary(input: PartySummaryInput): PartySummary {
     dueTodayCents,
     atStudio,
     estimatedTotal,
+    estimatedTotalCents,
     payLabel: input.startIso
       ? `Pay ${formatMoney(dueTodayCents)} and reserve ${formatMonthDay(input.startIso)}`
       : `Pay ${formatMoney(dueTodayCents)} and reserve your date`,

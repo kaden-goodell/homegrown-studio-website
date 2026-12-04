@@ -71,7 +71,16 @@ export function trackPaymentStarted(amount: number): void {
  */
 export function trackPaymentCompleted(
   amount: number,
-  details?: { kind: BookingKindForAnalytics; transactionId?: string | null; items?: AnalyticsItem[]; extra?: Record<string, unknown> },
+  details?: {
+    kind: BookingKindForAnalytics
+    transactionId?: string | null
+    items?: AnalyticsItem[]
+    extra?: Record<string, unknown>
+    /** Value told to Meta when it differs from what was charged today: a party's
+     *  estimated total, not just its deposit. PostHog and GA4 keep `amount`, so
+     *  revenue reports stay what was actually paid. */
+    metaValue?: number
+  },
 ): void {
   capture('payment_completed', { amount, ...(details ? { kind: details.kind, ...details.extra } : {}) })
   if (typeof window !== 'undefined') {
@@ -82,7 +91,7 @@ export function trackPaymentCompleted(
       ...(details?.items ? { items: details.items } : {}),
       ...(details ? { booking_kind: details.kind, ...details.extra } : {}),
     })
-    window.fbq?.('track', 'Purchase', { value: amount, currency: 'USD' }, details?.transactionId ? { eventID: details.transactionId } : undefined)
+    window.fbq?.('track', 'Purchase', { value: details?.metaValue ?? amount, currency: 'USD' }, details?.transactionId ? { eventID: details.transactionId } : undefined)
   }
 }
 

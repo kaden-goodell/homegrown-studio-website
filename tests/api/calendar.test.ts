@@ -276,13 +276,16 @@ describe('GET /api/calendar.json', () => {
     expect(november.map((e: any) => e.date)).not.toContain('2026-11-01')
   })
 
-  it('never shows Craft Café on a closed day, even when Square lists walk-in hours', async () => {
+  it('takes Craft Café days from the saved hours, not Square\'s short copy, and never on a closed day', async () => {
+    // Square's copy holds only about eleven days (Kaden, 4 Dec 2026: Dec 30 was missing).
+    // Whatever it lists, the calendar shows the owners' café days, minus closed days.
     mockGetEventTypes.mockResolvedValue([
       { id: 'studio', flow: 'display', programDates: '2026-12-19T09:00-12:30,2026-12-26T09:00-12:30' },
     ])
     const { body } = await getMonth('2026-12')
     const cafe = body.events.filter((e: any) => e.kind === 'open-studio').map((e: any) => e.date)
-    expect(cafe).toEqual(['2026-12-19'])
+    expect(cafe).toEqual(['2026-12-04', '2026-12-05', '2026-12-11', '2026-12-12', '2026-12-18', '2026-12-19'])
+    expect(cafe).not.toContain('2026-12-26')
   })
 
   it('shows a private event taken by hand as "Private Event" at its time, with no details', async () => {
