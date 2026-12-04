@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Section, Pair, Side, TextField, TextArea, Choice, PhotoPicker, Honeypot, SentCard, sendForm, FieldError, type Photo } from '@components/forms/form-kit'
+import { trackInquirySubmitted } from '@lib/analytics'
 import { KINDS, CRAFTERS, PLACES, SETTINGS, YES_NO, CRAFT_PICKS, EXTRAS, EXTRA_CHOICES, BUDGETS, CONTACT_BY, MAX_PHOTOS } from '@lib/event-request-options'
 
 const opts = (list: readonly (readonly [string, string])[]) => list.map(([k, l]) => [k, l] as [string, string])
@@ -65,6 +66,7 @@ export default function PrivateEventForm() {
       return
     }
     setDone(true)
+    trackInquirySubmitted('private_event')
     window.scrollTo?.({ top: 0 })
   }
 

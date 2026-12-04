@@ -6,6 +6,7 @@ import Layout from '@layouts/Layout.astro'
 import { publicPageHeaders } from '@lib/cache-headers'
 import WorkshopExplorer from '@components/workshops/WorkshopExplorer'
 import NotifyMe from '@components/shared/NotifyMe'
+import Newsletter from '@components/shared/Newsletter'
 import { providers } from '@config/providers'
 import { partyConfig } from '@config/party.config'
 import { workshopNotifyContext } from '@lib/notify-context'
@@ -95,7 +96,15 @@ const preview = tapped
     </div>
 
     {bookingsOpen ? (
-      <WorkshopExplorer client:load />
+      <Fragment>
+        <WorkshopExplorer client:load />
+        {/* Signup under the list (Kaden, 4 Dec 2026): someone browsing workshops is who we want on the list. */}
+        {siteConfig.features.newsletter && (
+          <div class="glass rounded-2xl max-w-2xl mx-auto mt-14 px-8 py-12 sm:px-14">
+            <Newsletter client:visible />
+          </div>
+        )}
+      </Fragment>
     ) : (
       <div class="notice-panel tone-workshop" id="notify">
         <p class="eyebrow mb-3">Online booking</p>

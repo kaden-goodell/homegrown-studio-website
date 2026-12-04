@@ -179,6 +179,16 @@ const testimonials = siteConfig.testimonials?.items ?? []
        element never intersects the viewport, so client:visible never hydrated it. -->
   <UpcomingWorkshops client:idle />
 
+  <!-- Newsletter: right under the workshops, the thing it is about (Kaden, 4 Dec 2026:
+       "our signup isn't prominent enough"). #newsletter is the December email's link. -->
+  {siteConfig.features.newsletter && (
+    <section id="newsletter" class="py-12 sm:py-16 px-4" style="scroll-margin-top: 5rem;">
+      <div class="glass rounded-2xl max-w-2xl mx-auto px-8 py-14 sm:px-14">
+        <Newsletter client:visible preOpening={preOpening} />
+      </div>
+    </section>
+  )}
+
   <!-- Visit us -->
   <section class="py-12 sm:py-16 px-4">
     <div class="glass-strong rounded-2xl max-w-4xl mx-auto px-8 py-12 sm:px-14 text-center fade-in">
@@ -245,14 +255,21 @@ const testimonials = siteConfig.testimonials?.items ?? []
     </section>
   )}
 
-  <!-- Newsletter -->
-  {siteConfig.features.newsletter && (
-    <section class="py-12 sm:py-16 px-4">
-      <div class="glass rounded-2xl max-w-2xl mx-auto px-8 py-14 sm:px-14">
-        <Newsletter client:visible preOpening={preOpening} />
-      </div>
-    </section>
-  )}
+  <script>
+    // The email's "Get our emails" link opens /#newsletter, but the workshops above
+    // load after the jump and push the signup down. Follow it for the first few seconds.
+    if (location.hash === '#newsletter') {
+      const el = document.getElementById('newsletter')
+      if (el) {
+        const follow = new ResizeObserver(() => el.scrollIntoView({ block: 'start' }))
+        follow.observe(document.body)
+        const stop = () => follow.disconnect()
+        setTimeout(stop, 4000)
+        addEventListener('wheel', stop, { once: true, passive: true })
+        addEventListener('touchstart', stop, { once: true, passive: true })
+      }
+    }
+  </script>
   <script>
     // Walk-in hours as the owners set them on /admin (this page is built ahead of time).
     import { loadCafeHours } from '@lib/cafe-hours-live'

@@ -35,6 +35,7 @@ describe('meta pixel', () => {
     expect(toMetaEvent('view_item', { value: 40, items: [] })).toEqual(['ViewContent', { value: 40, currency: 'USD' }])
     expect(toMetaEvent('begin_checkout', { value: 80 })).toEqual(['InitiateCheckout', { value: 80, currency: 'USD' }])
     expect(toMetaEvent('notify_me_signup', { interest: 'x' })).toEqual(['Lead', {}])
+    expect(toMetaEvent('inquiry_submitted', { event_type: 'private_event' })).toEqual(['Lead', { content_name: 'private_event' }])
     expect(toMetaEvent('nav_click', {})).toBeNull()
   })
 })

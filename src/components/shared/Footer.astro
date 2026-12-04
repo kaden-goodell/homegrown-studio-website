@@ -4,6 +4,7 @@ import { buildNav, flatNav } from '@lib/nav'
 import { OPEN_STUDIO_START_DATE } from '@config/opening'
 import { cafeHoursEntries, formatCafeHours } from '@config/hours'
 import { getStudioDays } from '@lib/studio-settings'
+import Newsletter from '@components/shared/Newsletter'
 
 // Every page in the header's menu, groups opened up (see @lib/nav).
 const navItems = flatNav(buildNav(siteConfig, { kitsVisible: siteConfig.features.kits.enabled || import.meta.env.DEV }))
@@ -21,6 +22,8 @@ const walkInOpen = new Date() >= new Date(OPEN_STUDIO_START_DATE + 'T00:00:00-06
 const walkInHours = Astro.isPrerendered ? siteConfig.cafeHours : formatCafeHours(cafeHoursEntries((await getStudioDays()).cafe))
 
 const currentYear = new Date().getFullYear()
+// The homepage has its own full-size signup; every other page gets this small one.
+const showSignup = !['/', '/workshops', '/newsletter'].includes(Astro.url.pathname.replace(/\/$/, '') || '/')
 const { street, city, state, zip } = siteConfig.address
 const directionsUrl = `https://maps.google.com/?q=${encodeURIComponent(`${siteConfig.name}, ${street}, ${city}, ${state} ${zip}`)}`
 const phoneDigits = (siteConfig.contactPhone ?? '').replace(/[^+\d]/g, '')
@@ -72,6 +75,12 @@ const phoneDigits = (siteConfig.contactPhone ?? '').replace(/[^+\d]/g, '')
         <a href={`mailto:${siteConfig.contactEmail}`} class="footer-link">{siteConfig.contactEmail}</a>
       </div>
     </div>
+
+    {showSignup && (
+      <div class="footer-signup">
+        <Newsletter client:visible variant="dark" compact />
+      </div>
+    )}
 
     <!-- One row of links, all the way across: the pages on the left, the small print on the right. -->
     <div class="footer-base">
@@ -143,6 +152,10 @@ const phoneDigits = (siteConfig.contactPhone ?? '').replace(/[^+\d]/g, '')
   }
 
   /* Columns */
+  .footer-signup {
+    padding: 0 0 2rem;
+  }
+
   .footer-columns {
     display: grid;
     grid-template-columns: 1fr;

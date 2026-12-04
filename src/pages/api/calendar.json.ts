@@ -10,6 +10,7 @@ import { longDate } from '@lib/notify-context'
 import { providers } from '@config/providers'
 import { partyConfig } from '@config/party.config'
 import { parseOpenStudioWindows } from '@lib/open-studio'
+import { addDays, cafeWindows } from '@lib/cafe-windows'
 import { localDate, localToUtcISO } from '@lib/party-slots'
 import { partyStartsInRange } from '@lib/parties/party-times'
 import { getPartySettings } from '@lib/parties/settings-store'
@@ -138,7 +139,12 @@ export const GET: APIRoute = async ({ url, request }) => {
 
   // A Square class whose seats moved to our own system shows once, as ours (it still blocks party times below).
   const workshops = await withoutMoved(allWorkshops.filter((w: any) => inRangeIso(w.startAt)), (w: any) => String(w.scheduleId ?? ''))
-  const openStudioWindows = allOpenStudioWindows.filter((w) => inRange(w.date))
+  // Café windows come from the owners' saved hours (studio settings), not Square's copy:
+  // Square's field holds only about eleven days (255 characters), so busy stretches
+  // fell off the calendar (Kaden, 4 Dec 2026: Dec 30 missing). Square's copy is the
+  // fallback only if the settings couldn't be read.
+  const fromSettings = studio ? parseOpenStudioWindows(cafeWindows(studio, `${month}-01`, addDays(`${afterLast}-01`, -1)).join(',')) : null
+  const openStudioWindows = (fromSettings ?? allOpenStudioWindows).filter((w) => inRange(w.date))
 
   // Booked (reserved) parties: held or booked in our party book, or booked in Square.
   const partyBooked: PartyBookedSlot[] = (parties ?? [])

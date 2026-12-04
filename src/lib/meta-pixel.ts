@@ -55,6 +55,9 @@ export function toMetaEvent(event: string, props: Record<string, unknown> = {}):
     case 'newsletter_subscribed':
     case 'notify_me_signup': return ['Lead', {}]
     case 'generate_lead': return ['Contact', {}]
+    // A private event request is a sale in waiting: a Lead, named so a Meta
+    // custom conversion can count these apart from newsletter sign-ups.
+    case 'inquiry_submitted': return ['Lead', { content_name: String(props.event_type ?? 'inquiry') }]
     default: return null
   }
 }

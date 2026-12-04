@@ -5,15 +5,20 @@ interface NewsletterProps {
   variant?: 'light' | 'dark'
   /** Before opening day the one thing visitors want to hear is "booking is open". */
   preOpening?: boolean
+  /** Smaller, for the site footer: no eyebrow, a short heading. */
+  compact?: boolean
+  /** h1 on the /newsletter page, where this is the page's heading. */
+  headingTag?: 'h1' | 'h2'
 }
 
-export default function Newsletter({ variant = 'light', preOpening = false }: NewsletterProps) {
+export default function Newsletter({ variant = 'light', preOpening = false, compact = false, headingTag = 'h2' }: NewsletterProps) {
   const fieldId = useId()
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [message, setMessage] = useState('')
 
   const isDark = variant === 'dark'
+  const Heading = headingTag
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -43,30 +48,30 @@ export default function Newsletter({ variant = 'light', preOpening = false }: Ne
 
   return (
     <div className="max-w-xl mx-auto text-center">
-      <p
+      {!compact && <p
         className={isDark ? 'uppercase text-xs font-semibold mb-3' : 'eyebrow mb-3'}
         style={isDark ? { letterSpacing: '0.2em', color: 'var(--color-accent)' } : undefined}
       >
         Newsletter
-      </p>
-      <h2
-        className="text-3xl sm:text-4xl font-bold mb-4"
+      </p>}
+      <Heading
+        className={compact ? 'text-xl font-bold mb-2' : 'text-3xl sm:text-4xl font-bold mb-4'}
         style={{
           fontFamily: 'var(--font-heading)',
           color: isDark ? 'var(--color-background)' : 'var(--color-dark, #3d3229)',
         }}
       >
-        {preOpening ? 'Be first to know when booking opens' : 'Stay Inspired'}
-      </h2>
+        {preOpening ? 'Be first to know when booking opens' : 'Get new workshops first'}
+      </Heading>
       <p
-        className="mb-10 text-base"
+        className={compact ? 'mb-4 text-sm' : 'mb-10 text-base'}
         style={{
           color: isDark ? 'rgba(250, 248, 245, 0.6)' : 'var(--color-muted)',
         }}
       >
         {preOpening
           ? 'One email the day dates go on sale, then new workshops now and then.'
-          : 'Get workshop announcements, creative tips, and exclusive offers.'}
+          : 'Our workshops fill up. Hear about new ones first, plus what’s coming up at the studio.'}
       </p>
 
       {status === 'success' ? (

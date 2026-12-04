@@ -20,8 +20,18 @@ describe('partySummary', () => {
         },
       ],
       estimatedTotal: 'about $500',
+      estimatedTotalCents: 50000,
       payLabel: 'Pay $300 and reserve Oct 17',
     })
+  })
+
+  it('gives the low end of the estimate in cents, for ad reporting (0 before a craft is chosen)', () => {
+    expect(partySummary({ startIso: START, craft: keychains, guests: 15 }).estimatedTotalCents).toBe(60000)
+    const ranged = partySummary({ startIso: START, craft: { name: 'Patch & Personalize', perHeadCents: 2500, perHeadMaxCents: 4000 }, guests: 10 })
+    expect(ranged.estimatedTotalCents).toBe(55000)
+    const themed = partySummary({ startIso: START, craft: keychains, guests: 10, themedTable: { name: 'Gilded', serves: 10, priceCents: 7500 } })
+    expect(themed.estimatedTotalCents).toBe(57500)
+    expect(partySummary({ guests: 10 }).estimatedTotalCents).toBe(0)
   })
 
   it('takes the fee and the minimum from the settings, not from this file', () => {
