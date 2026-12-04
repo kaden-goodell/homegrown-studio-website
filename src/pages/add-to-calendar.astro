@@ -1,0 +1,86 @@
+---
+export const prerender = false
+
+import Layout from '@layouts/Layout.astro'
+import { inviteContent } from '@config/invite-content'
+import { cafeWindowsOn } from '@config/hours'
+import { isStudioOpenOn } from '@config/studio-days'
+import { getStudioDays } from '@lib/studio-settings'
+import { googleCalendarUrl } from '@lib/party-share'
+import { localToUtcISO } from '@lib/parties/party-times'
+
+/**
+ * "Add to calendar" for one Craft Café day: the page each calendar icon in the
+ * newsletter opens (Kaden, 4 Dec 2026: "do it the same way as the party
+ * RSVP"). Same two buttons as the party invite page: Apple / Outlook (the
+ * .ics from /api/cafe-day.ics) and Google Calendar. Hours come from the
+ * owners' saved settings. Not linked from any menu.
+ *
+ * /add-to-calendar?date=YYYY-MM-DD
+ */
+const date = Astro.url.searchParams.get('date') ?? ''
+const valid = /^\d{4}-\d{2}-\d{2}$/.test(date)
+const days = valid ? await getStudioDays() : null
+const windows = days && isStudioOpenOn(date, days) ? cafeWindowsOn(date, days.cafe) : []
+const special = days?.cafe.special.find((d) => d.date === date)
+const halfDay = /half day/i.test(special?.name ?? '')
+
+const clock = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''}`
+}
+const pm = (hhmm: string) => Number(hhmm.slice(0, 2)) >= 12
+const hoursText = windows.map((w) => `${clock(w.opens)}${pm(w.opens) === pm(w.closes) ? '' : pm(w.opens) ? ' PM' : ' AM'} – ${clock(w.closes)} ${pm(w.closes) ? 'PM' : 'AM'}`).join(' and ')
+const dayText = valid
+  ? new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+  : ''
+
+const first = windows[0]
+const last = windows[windows.length - 1]
+const google = first
+  ? googleCalendarUrl({
+      title: 'Craft Café at Hometown Studio',
+      startIso: localToUtcISO(date, first.opens),
+      endIso: localToUtcISO(date, last.closes),
+      details: 'Just walk in. No booking, no studio fee. Pick a craft from the menu and pay for what you make.\n\nhttps://ourhometownstudio.com/craft-cafe',
+      location: inviteContent.where,
+    })
+  : ''
+const ics = `/api/cafe-day.ics?date=${date}`
+const btn = 'padding: 0.7rem 1.2rem; border-radius: 999px; background: var(--color-primary); color: #fff; font-size: 0.95rem; font-weight: 600; text-decoration: none; display: inline-block;'
+const btn2 = 'padding: 0.7rem 1.2rem; border-radius: 999px; background: rgba(var(--color-primary-rgb),0.08); border: 1px solid rgba(var(--color-primary-rgb),0.16); color: var(--color-dark); font-size: 0.95rem; font-weight: 600; text-decoration: none; display: inline-block;'
+---
+
+<Layout title="Add Craft Café to your calendar" description="Add a Craft Café day at Hometown Studio in Madison, AL to your calendar." noindex>
+  <section class="max-w-xl mx-auto px-4 sm:px-6 py-24">
+    <div
+      class="fade-in"
+      style="background: rgba(255,255,255,0.75); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(var(--color-primary-rgb),0.16); border-radius: 1.5rem; box-shadow: 0 24px 60px rgba(var(--color-primary-rgb),0.16); padding: 2.5rem 1.75rem; text-align: center;"
+    >
+      <p class="eyebrow mb-4">Craft Café</p>
+      {first ? (
+        <>
+          <h1 class="text-3xl sm:text-4xl font-heading font-bold" style="color: var(--color-dark);">{dayText}</h1>
+          <p class="text-xl mt-3 font-semibold" style="color: var(--color-primary);">{hoursText}</p>
+          {halfDay && <p class="text-sm mt-2" style="color: var(--color-muted);">🏫 School half day</p>}
+          <p class="text-base mt-4 max-w-md mx-auto" style="color: var(--color-muted);">
+            Just walk in. No booking, no studio fee.<br />525 Hughes Rd, Suite F · Madison
+          </p>
+          <div class="mt-8" style="border-top: 1px solid rgba(var(--color-primary-rgb),0.14); padding-top: 1.5rem;">
+            <p class="text-xs uppercase tracking-wide font-semibold mb-4" style="color: var(--color-primary);">{inviteContent.calendar.heading}</p>
+            <div class="flex flex-wrap gap-3 justify-center">
+              <a href={ics} download={`craft-cafe-${date}.ics`} style={btn} data-track-event="add_to_calendar" data-track-props={JSON.stringify({ source: 'newsletter', type: 'ics', booking_kind: 'cafe' })}>{inviteContent.calendar.apple}</a>
+              <a href={google} target="_blank" rel="noopener noreferrer" style={btn2} data-track-event="add_to_calendar" data-track-props={JSON.stringify({ source: 'newsletter', type: 'google', booking_kind: 'cafe' })}>{inviteContent.calendar.google}</a>
+            </div>
+          </div>
+          <p class="text-sm mt-8"><a href="/craft-cafe" class="underline" style="color: var(--color-primary);">See the craft menu</a></p>
+        </>
+      ) : (
+        <>
+          <h1 class="text-3xl font-heading font-bold" style="color: var(--color-dark);">Craft Café isn’t open that day</h1>
+          <p class="text-base mt-4" style="color: var(--color-muted);"><a href="/craft-cafe" class="underline" style="color: var(--color-primary);">See Craft Café hours</a></p>
+        </>
+      )}
+    </div>
+  </section>
+</Layout>
