@@ -16,13 +16,13 @@
  * the tab is hidden, and is off on the pages listed in SHIMMER_OFF_PATHS. With
  * "reduce motion" on it is a still image.
  *
- * SEASONS (seasonal-scene.ts): winter (Dec–Feb) swaps the everyday glitter
+ * SEASONS (seasonal-scene.ts): snow (Dec–Jan), hearts (Feb) and clovers (Mar) swap the everyday glitter
  * for snowflakes; the rest of the year keeps the glitter. Leaves exist but are
  * preview-only for now. Preview
  * any of them with ?season=fall|winter|glitter. The celebration burst is
  * always glitter.
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { seasonFor, createDrifters, stepDrifters, drawDrifters, type Drifter } from '@lib/seasonal-scene'
 
 interface Particle {
@@ -108,7 +108,7 @@ function createBurst(width: number): BurstParticle[] {
 }
 
 /** `season` pins a page to one look (a quote page keeps its gold glitter in December); the ?season= preview still wins. */
-export default function Shimmer({ enabled, season: pinned }: { enabled: boolean; season?: 'glitter' | 'winter' | 'fall' }) {
+export default function Shimmer({ enabled, season: pinned }: { enabled: boolean; season?: import('@lib/seasonal-scene').Season }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -331,6 +331,8 @@ export default function Shimmer({ enabled, season: pinned }: { enabled: boolean;
   if (!enabled) return null
 
   return (
+    <>
+    <SeasonPicker />
     <canvas
       ref={canvasRef}
       aria-hidden="true"
@@ -342,5 +344,44 @@ export default function Shimmer({ enabled, season: pinned }: { enabled: boolean;
         zIndex: -1,
       }}
     />
+    </>
+  )
+}
+
+const PICKS: [string, string][] = [['', 'Auto (by date)'], ['winter', 'Snow (Dec–Jan)'], ['hearts', 'Hearts (Feb)'], ['clover', 'Clovers (Mar)'], ['petals', 'Spring petals'], ['fall', 'Fall leaves'], ['glitter', 'Glitter']]
+
+/**
+ * A switcher for the falling effect, so the owners can see each season (Kaden,
+ * 4 Dec 2026: "I want dev to have a slider where I can see the different
+ * examples"). Shown only off the live site: dev previews and local. Sets
+ * ?season= and reloads.
+ */
+function SeasonPicker() {
+  const [show, setShow] = useState(false)
+  const [value, setValue] = useState('')
+  useEffect(() => {
+    const host = window.location.hostname
+    setShow(host !== 'ourhometownstudio.com' && host !== 'www.ourhometownstudio.com')
+    setValue(new URLSearchParams(window.location.search).get('season') ?? '')
+  }, [])
+  if (!show) return null
+  return (
+    <label
+      style={{ position: 'fixed', left: 12, bottom: 12, zIndex: 9999, display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 999, background: 'rgba(61,50,41,0.92)', color: '#faf8f5', fontSize: 13, fontWeight: 600, boxShadow: '0 6px 20px rgba(0,0,0,0.2)' }}
+    >
+      Effect
+      <select
+        value={value}
+        onChange={(e) => {
+          const url = new URL(window.location.href)
+          if (e.target.value) url.searchParams.set('season', e.target.value)
+          else url.searchParams.delete('season')
+          window.location.href = url.toString()
+        }}
+        style={{ background: '#faf8f5', color: '#3d3229', borderRadius: 999, border: 0, padding: '4px 8px', fontSize: 13 }}
+      >
+        {PICKS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+      </select>
+    </label>
   )
 }

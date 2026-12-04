@@ -8,14 +8,28 @@ describe('seasonFor', () => {
     expect(seasonFor(new Date(2026, 10, 30))).toBe('glitter')
     expect(seasonFor(new Date(2026, 9, 16), 'fall')).toBe('fall')
   })
-  it('winter is December through February', () => {
+  it('snow is December and January', () => {
     expect(seasonFor(new Date(2026, 11, 1))).toBe('winter')
-    expect(seasonFor(new Date(2027, 0, 15))).toBe('winter')
-    expect(seasonFor(new Date(2027, 1, 28))).toBe('winter')
+    expect(seasonFor(new Date(2027, 0, 31))).toBe('winter')
   })
-  it('spring and summer keep the glitter', () => {
-    expect(seasonFor(new Date(2027, 2, 1))).toBe('glitter')
+  it('hearts all February, clovers all March', () => {
+    expect(seasonFor(new Date(2027, 1, 1))).toBe('hearts')
+    expect(seasonFor(new Date(2027, 1, 28))).toBe('hearts')
+    expect(seasonFor(new Date(2027, 2, 1))).toBe('clover')
+    expect(seasonFor(new Date(2027, 2, 31))).toBe('clover')
+  })
+  it('April on keeps the glitter; petals are preview-only', () => {
+    expect(seasonFor(new Date(2027, 3, 1))).toBe('glitter')
     expect(seasonFor(new Date(2027, 6, 4))).toBe('glitter')
+    expect(seasonFor(new Date(2027, 3, 1), 'petals')).toBe('petals')
+  })
+  it('hearts, clovers and petals fall and come back in at the top', () => {
+    for (const season of ['hearts', 'clover', 'petals'] as const) {
+      const ds = createDrifters(season, 1440, 900)
+      expect(ds.length).toBeGreaterThan(8)
+      for (let i = 0; i < 600; i++) stepDrifters(ds, season, i / 20, 0.05, 1440, 900)
+      expect(ds.every((d) => d.y < 900 + 40)).toBe(true)
+    }
   })
   it('a ?season= preview wins, junk is ignored', () => {
     expect(seasonFor(new Date(2027, 6, 4), 'winter')).toBe('winter')
