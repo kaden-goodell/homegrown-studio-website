@@ -16,7 +16,7 @@
  * the tab is hidden, and is off on the pages listed in SHIMMER_OFF_PATHS. With
  * "reduce motion" on it is a still image.
  *
- * SEASONS (seasonal-scene.ts): snow (Dec–Jan), hearts (Feb) and clovers (Mar) swap the everyday glitter
+ * SEASONS (seasonal-scene.ts): snow (Dec–Jan), hearts (Feb), green and gold sparkle (Mar), petals (Apr–May) and leaves (Oct–Nov) swap the everyday glitter
  * for snowflakes; the rest of the year keeps the glitter. Leaves exist but are
  * preview-only for now. Preview
  * any of them with ?season=fall|winter|glitter. The celebration burst is
@@ -348,7 +348,7 @@ export default function Shimmer({ enabled, season: pinned }: { enabled: boolean;
   )
 }
 
-const PICKS: [string, string][] = [['', 'Auto (by date)'], ['winter', 'Snow (Dec–Jan)'], ['hearts', 'Hearts (Feb)'], ['clover', 'Clovers (Mar)'], ['petals', 'Spring petals'], ['fall', 'Fall leaves'], ['glitter', 'Glitter']]
+const PICKS: [string, string][] = [['', 'Auto (by date)'], ['winter', 'Snow (Dec–Jan)'], ['hearts', 'Hearts (Feb)'], ['sparkle', 'Green & gold sparkle (Mar)'], ['petals', 'Petals (Apr–May)'], ['glitter', 'Glitter (Jun–Sep)'], ['fall', 'Fall leaves (Oct–Nov)']]
 
 /**
  * A switcher for the falling effect, so the owners can see each season (Kaden,

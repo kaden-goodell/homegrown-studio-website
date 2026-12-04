@@ -2,10 +2,10 @@
  * The seasonal sky behind every page (drawn by Shimmer.tsx):
  *   winter (Dec–Jan)  snowflakes
  *   hearts (Feb)      hearts in many pinks and reds (Kaden, 4 Dec 2026)
- *   clover (Mar)      four-leaf clovers (Kaden, 4 Dec 2026)
+ *   sparkle (Mar)     green and gold twinkles for St. Patrick's (Kaden, 4 Dec 2026)
+ *   petals (Apr–May)  pink blossom petals (Kaden, 4 Dec 2026)
+ *   fall (Oct–Nov)    falling leaves (Kaden, 4 Dec 2026)
  *   otherwise         nothing here — Shimmer keeps its glitter
- * Spring petals (pink and white blossoms) are built and can be previewed with
- * ?season=petals, not on by date until Kaden picks April/May.
  * Fall leaves are built and can be previewed with ?season=fall, but are not
  * on by date (Kaden, 9 Oct 2026: "no leaves… keep the Christmas ones").
  *
@@ -13,9 +13,11 @@
  * the season rule and the motion can be tested on their own.
  */
 
-export type Season = 'fall' | 'winter' | 'hearts' | 'clover' | 'petals' | 'glitter'
-export type Drifting = Drifting
-const SEASONS: Season[] = ['fall', 'winter', 'hearts', 'clover', 'petals', 'glitter']
+export type Season = 'fall' | 'winter' | 'hearts' | 'sparkle' | 'petals' | 'glitter'
+export type Drifting = Exclude<Season, 'glitter'>
+const SEASONS: Season[] = ['fall', 'winter', 'hearts', 'sparkle', 'petals', 'glitter']
+/** Shapes drawn from a path and turned over as they fall (everything but snow and leaves). */
+const SHAPED: Drifting[] = ['hearts', 'sparkle', 'petals']
 
 /** Which sky a studio-local date gets. `override` (from ?season=) wins when valid. */
 export function seasonFor(date: Date, override?: string | null): Season {
@@ -23,7 +25,9 @@ export function seasonFor(date: Date, override?: string | null): Season {
   const month = date.getMonth() // 0 = January
   if (month === 11 || month === 0) return 'winter'
   if (month === 1) return 'hearts'
-  if (month === 2) return 'clover'
+  if (month === 2) return 'sparkle'
+  if (month === 3 || month === 4) return 'petals'
+  if (month === 9 || month === 10) return 'fall'
   return 'glitter'
 }
 
@@ -54,11 +58,11 @@ export interface Drifter {
 const LEAF_COLORS = ['#b5532a', '#c8692b', '#c99a2e', '#8f3a22', '#a8742c', '#7d6b33']
 const SNOW_COLORS = ['#a9bccd', '#b9c9d8', '#9fb3c6', '#c5d2de']
 const HEART_COLORS = ['#e8436b', '#f06292', '#d81b4a', '#ff8fab', '#c2185b', '#f48fb1', '#e53935', '#ff6f91', '#b71c3c', '#f7a1b8']
-const CLOVER_COLORS = ['#3f9a4c', '#4caf50', '#2e7d32', '#66bb6a', '#3b8f5a']
+const SPARKLE_COLORS = ['#3f9a4c', '#66bb6a', '#d4a52c', '#e8c25a', '#2e7d32', '#f0d27a']
 const PETAL_COLORS = ['#f2a7bb', '#ec8fa9', '#f4b6c6', '#e77d9b', '#f7c3d0']
 
 // Per laptop-sized screen, scaled by area (same rule as the glitter).
-const PER_SCREEN: Record<Drifting, number> = { fall: 30, winter: 80, hearts: 34, clover: 22, petals: 40 }
+const PER_SCREEN: Record<Drifting, number> = { fall: 30, winter: 80, hearts: 34, sparkle: 60, petals: 40 }
 const REFERENCE_AREA = 1440 * 900
 const MIN_COUNT = 8
 
@@ -75,13 +79,14 @@ export function countFor(season: Drifting, width: number, height: number): numbe
 const tumbles = (season: Drifting) => season !== 'winter'
 
 function makeDrifter(season: Drifting, width: number, height: number, anywhere: boolean): Drifter {
-  if (season === 'hearts' || season === 'clover' || season === 'petals') {
-    const size = season === 'hearts' ? rand(6, 13) : season === 'clover' ? rand(11, 18) : rand(5, 10)
+  if (SHAPED.includes(season)) {
+    const size = season === 'hearts' ? rand(6, 13) : season === 'sparkle' ? rand(3, 7) : rand(5, 10)
+    const colors = season === 'hearts' ? HEART_COLORS : season === 'sparkle' ? SPARKLE_COLORS : PETAL_COLORS
     return {
       x: rand(-40, width + 40),
       y: anywhere ? rand(-40, height) : rand(-80, -20),
       size,
-      color: pick(season === 'hearts' ? HEART_COLORS : season === 'clover' ? CLOVER_COLORS : PETAL_COLORS),
+      color: pick(colors),
       opacity: rand(0.4, 0.7),
       fall: rand(14, 26) + size * 0.7,
       swayAmp: rand(14, 40),
@@ -203,7 +208,6 @@ function leafPath(shape: number): Path2D {
 let leafPaths: Path2D[] | null = null
 let flakePath: Path2D | null = null
 let heartP: Path2D | null = null
-let cloverP: Path2D | null = null
 let petalP: Path2D | null = null
 
 /** A heart on a unit box, point at the bottom. */
@@ -218,25 +222,16 @@ function heartPath(): Path2D {
   return p
 }
 
-/**
- * Four separate heart-shaped leaves that only meet in the middle (Kaden,
- * 4 Dec 2026: the first, overlapping version "doesn't really look like
- * clover"). The stem is drawn on its own (cloverStem) in a darker green.
- */
-function cloverPath(): Path2D {
+let sparkleP: Path2D | null = null
+
+/** A four-point twinkle. */
+function sparklePath(): Path2D {
   const p = new Path2D()
-  for (let k = 0; k < 4; k++) {
-    p.addPath(heartPath(), new DOMMatrix().rotate(45 + k * 90).translate(0, -0.58).scale(0.44))
-  }
+  p.moveTo(0, -1); p.quadraticCurveTo(0.12, -0.12, 1, 0); p.quadraticCurveTo(0.12, 0.12, 0, 1)
+  p.quadraticCurveTo(-0.12, 0.12, -1, 0); p.quadraticCurveTo(-0.12, -0.12, 0, -1); p.closePath()
   return p
 }
-function cloverStem(): Path2D {
-  const p = new Path2D()
-  // Straight down through the gap between the bottom leaves, curving a little at the end.
-  p.moveTo(0, 0.1); p.quadraticCurveTo(0.02, 0.8, 0.24, 1.3)
-  return p
-}
-let stemP: Path2D | null = null
+
 
 /** A blossom petal: rounded, with a small notch at the tip. */
 function petalPath(): Path2D {
@@ -268,24 +263,24 @@ export function drawDrifters(ctx: CanvasRenderingContext2D, ds: Drifter[], seaso
   if (season === 'fall' && !leafPaths) leafPaths = [leafPath(0), leafPath(1), leafPath(2)]
   if (season === 'winter' && !flakePath) flakePath = snowflake()
   if (season === 'hearts' && !heartP) heartP = heartPath()
-  if (season === 'clover' && !cloverP) { cloverP = cloverPath(); stemP = cloverStem() }
   if (season === 'petals' && !petalP) petalP = petalPath()
+  if (season === 'sparkle' && !sparkleP) sparkleP = sparklePath()
   for (const d of ds) {
     ctx.save()
     ctx.globalAlpha = d.opacity * fade
     ctx.translate(d.x, d.y)
     ctx.rotate(d.angle)
-    if (season === 'hearts' || season === 'clover' || season === 'petals') {
+    if (season === 'sparkle') {
+      // Twinkles: they pulse in size as they drift.
+      const tw = 0.55 + 0.45 * Math.abs(Math.sin(d.tumble))
+      ctx.scale(d.size * tw, d.size * tw)
+      ctx.fillStyle = d.color
+      ctx.fill(sparkleP!)
+    } else if (season === 'hearts' || season === 'petals') {
       // Turning over gently as it falls, like the leaves.
       ctx.scale(d.size, d.size * (0.35 + 0.65 * Math.abs(Math.cos(d.tumble))))
-      if (season === 'clover') {
-        ctx.strokeStyle = '#2e6b34'
-        ctx.lineWidth = 0.1
-        ctx.lineCap = 'round'
-        ctx.stroke(stemP!)
-      }
       ctx.fillStyle = d.color
-      ctx.fill(season === 'hearts' ? heartP! : season === 'clover' ? cloverP! : petalP!)
+      ctx.fill(season === 'hearts' ? heartP! : petalP!)
     } else if (season === 'fall') {
       // Turning over in the air: the leaf narrows as it flips edge-on.
       ctx.scale(d.size, d.size * (0.25 + 0.75 * Math.abs(Math.cos(d.tumble))))
