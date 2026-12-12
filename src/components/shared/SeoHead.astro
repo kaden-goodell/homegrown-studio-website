@@ -37,7 +37,7 @@ interface Props {
 const { title, fullTitle, description, ogTitle, ogImage, shareUrl, noindex = false, jsonLd } = Astro.props
 
 const SITE_DESCRIPTION =
-  'Hands-on craft studio in Madison, Alabama. Join a workshop or book the whole studio for a private party. Ages 8 and up.'
+  'Hands-on craft studio in Madison, Alabama. Join a workshop or book the whole studio for a private party.'
 
 const resolvedTitle = fullTitle ?? pageTitle(title, siteConfig.name)
 const resolvedDescription = description || SITE_DESCRIPTION
