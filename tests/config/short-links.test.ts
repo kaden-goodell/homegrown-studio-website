@@ -30,3 +30,9 @@ describe('partner short links', () => {
     expect(miss.headers.get('Location')).toBe('/')
   })
 })
+
+describe('candlelight short link', () => {
+  it('opens the event booking window, tagged, keeping the w= query', () => {
+    expect(shortLinkTarget('candlelight')).toBe('/workshops?w=cls_mxl7xbyi15b1&utm_source=social&utm_medium=organic&utm_campaign=candlelight')
+  })
+})
