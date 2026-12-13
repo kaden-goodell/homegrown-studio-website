@@ -16,6 +16,8 @@ export interface ShortLink {
 
 export const SHORT_LINKS: Record<string, ShortLink> = {
   'all-things-madison': { source: 'all-things-madison', medium: 'partner' },
+  // Craft Café by Candlelight, Sun Dec 20 2026: opens its booking window. Also served at /candlelight.
+  candlelight: { source: 'social', medium: 'organic', campaign: 'candlelight', to: '/workshops?w=cls_mxl7xbyi15b1' },
 }
 
 /** Where /go/<slug> sends someone, or null for an unknown slug. */
@@ -24,5 +26,6 @@ export function shortLinkTarget(slug: string): string | null {
   if (!link) return null
   const q = new URLSearchParams({ utm_source: link.source, utm_medium: link.medium })
   if (link.campaign) q.set('utm_campaign', link.campaign)
-  return `${link.to ?? '/'}?${q}`
+  const to = link.to ?? '/'
+  return `${to}${to.includes('?') ? '&' : '?'}${q}`
 }
