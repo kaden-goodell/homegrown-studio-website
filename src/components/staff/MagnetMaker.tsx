@@ -4,7 +4,7 @@
  * the same sheet orders print on. Nothing is saved, charged or emailed: the
  * photos live only in this tab and are gone when it closes.
  */
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import MagnetCropper from '@components/shop/MagnetCropper'
 import { framePolygon, layoutSheets, PHOTO_BLEED, SHEET } from '@lib/magnet-sheet'
 import type { Size } from '@lib/magnet-crop'
@@ -26,6 +26,22 @@ export default function MagnetMaker() {
   async function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])]
     e.target.value = ''
+    await addFiles(files)
+  }
+
+  /** Every paste adds its pictures to the line; they come up to crop one at a time. */
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const files = [...(e.clipboardData?.items ?? [])].filter((i) => i.kind === 'file' && i.type.startsWith('image/')).map((i) => i.getAsFile()).filter((f): f is File => !!f)
+      if (!files.length) { setError('Nothing to paste. Copy a photo first, then paste.'); return }
+      e.preventDefault()
+      void addFiles(files)
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [])
+
+  async function addFiles(files: File[]) {
     setError('')
     const loaded: { src: string; size: Size }[] = []
     for (const f of files) {
@@ -71,10 +87,17 @@ export default function MagnetMaker() {
       <div className="mm-bar">
         <h1 style={{ margin: 0, fontSize: 22 }}>Make magnets</h1>
         <p style={{ margin: 0, fontSize: 14, color: '#555' }}>
-          For magnets with no order: samples, the display, a walk-in. Add photos, crop each one, then Print. Nothing is saved, so print before you close this page.
+          For magnets with no order: samples, the display, a walk-in. Add or paste photos (paste as many times as you like), crop each one, then Print. Nothing is saved, so print before you close this page.
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <button type="button" style={btn} onClick={() => fileRef.current?.click()}>+ Add photos</button>
+          <div
+            contentEditable
+            suppressContentEditableWarning
+            aria-label="Paste photos here"
+            onInput={(e) => { (e.target as HTMLElement).textContent = '' }}
+            style={{ minWidth: 180, padding: '10px 14px', borderRadius: 10, border: '2px dashed #c9b3a3', color: '#7a4a2e', fontSize: 15, caretColor: 'transparent', cursor: 'text' }}
+          >Paste photos here</div>
           <button type="button" style={{ ...btn, opacity: cells ? 1 : 0.5 }} disabled={!cells} onClick={() => window.print()}>
             Print {cells || ''} magnet{cells === 1 ? '' : 's'}
           </button>
@@ -102,7 +125,14 @@ export default function MagnetMaker() {
       {editing && (
         <div className="mm-modal" role="dialog" aria-label="Crop the photo">
           <div>
-            {queue.length > 1 && <p style={{ margin: '0 0 8px', fontSize: 14 }}>{queue.length} photos to crop</p>}
+            {queue.length > 1 && (
+              <div style={{ margin: '0 0 8px' }}>
+                <p style={{ margin: '0 0 6px', fontSize: 14 }}>Photo 1 of {queue.length} to place</p>
+                <div style={{ display: 'flex', gap: 4, overflowX: 'auto' }}>
+                  {queue.slice(1).map((q) => <img key={q.src} src={q.src} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 4, flex: 'none' }} />)}
+                </div>
+              </div>
+            )}
             <MagnetCropper
               key={editing.src}
               src={editing.src}
