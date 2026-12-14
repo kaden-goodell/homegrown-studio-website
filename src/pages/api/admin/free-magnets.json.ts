@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro'
 import { adminActor, adminAuthorized } from '@lib/admin-auth'
 import { recordAudit } from '@lib/audit'
 import { createLogger } from '@lib/logger'
+import { shopConfig } from '@config/shop.config'
 import { isValidCodeSets, listFreeCodes, makeFreeCode, normalizeFreeCode, turnOffFreeCode } from '@lib/free-magnet-codes'
 
 export const prerender = false
@@ -18,7 +19,7 @@ const json = (status: number, body: unknown) =>
 export const GET: APIRoute = async ({ request }) => {
   if (!(await adminAuthorized(request))) return json(401, { error: 'Sign in first.' })
   try {
-    return json(200, { data: { codes: await listFreeCodes() } })
+    return json(200, { data: { codes: await listFreeCodes(), setSize: shopConfig.magnets.setSize } })
   } catch (e) {
     logger.error('Free codes read failed', { error: e instanceof Error ? e.message : String(e) })
     return json(503, { error: 'The codes couldn’t be loaded. Try again.' })
