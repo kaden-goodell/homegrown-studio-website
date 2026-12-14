@@ -6,14 +6,12 @@
  */
 import { useEffect, useState } from 'react'
 import type { FreeMagnetCode } from '@lib/free-magnet-codes'
-import { shopConfig } from '@config/shop.config'
 import { api } from '../classes/api'
 import { Failed, Seg, Skeleton } from '../shell/items'
 import { SheetFrame } from '../shell/Sheet'
 import { DIDNT_SAVE, useToast } from '../shell/Toast'
 
 const ENDPOINT = '/api/admin/free-magnets.json'
-const SIX = shopConfig.magnets.setSize
 const SETS = ['1', '2', '3', '4', '5'] as const
 type SetsPick = (typeof SETS)[number]
 
@@ -27,6 +25,8 @@ function stateText(c: FreeMagnetCode): string {
 }
 
 export function FreeMagnetsSheet() {
+  /** Magnets per set, from the server (/admin code can't import the shop config). */
+  const [SIX, setSix] = useState(6)
   const toast = useToast()
   const [codes, setCodes] = useState<FreeMagnetCode[] | null>(null)
   const [error, setError] = useState('')
@@ -39,9 +39,9 @@ export function FreeMagnetsSheet() {
   useEffect(() => {
     let live = true
     setError('')
-    api<{ codes: FreeMagnetCode[] }>(ENDPOINT).then((r) => {
+    api<{ codes: FreeMagnetCode[]; setSize: number }>(ENDPOINT).then((r) => {
       if (!live) return
-      if (r.ok && r.data) setCodes(r.data.codes)
+      if (r.ok && r.data) { setCodes(r.data.codes); setSix(r.data.setSize) }
       else setError(r.error ?? '')
     })
     return () => { live = false }
