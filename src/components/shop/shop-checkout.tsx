@@ -23,16 +23,16 @@ export function deliveryValid(delivery: Delivery, address: string, contact: Cont
     /^1?\d{10}$/.test(contact.phone.replace(/\D/g, '')) && (delivery === 'pickup' || address.trim().length >= 8)
 }
 
-export function DeliveryFields({ delivery, setDelivery, address, setAddress, contact, setContact, pickupNote = C.pickupNote }: {
+export function DeliveryFields({ delivery, setDelivery, address, setAddress, contact, setContact, pickupNote = C.pickupNote, shipNote = C.shipNote }: {
   delivery: Delivery; setDelivery: (d: Delivery) => void; address: string; setAddress: (a: string) => void
-  contact: Contact; setContact: (c: Contact) => void; pickupNote?: string
+  contact: Contact; setContact: (c: Contact) => void; pickupNote?: string; shipNote?: string
 }) {
   return (
     <div style={{ display: 'grid', gap: '0.8rem' }}>
       {(['pickup', 'ship'] as const).map((d) => (
         <label key={d} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
           <input type="radio" name="delivery" checked={delivery === d} onChange={() => setDelivery(d)} />
-          <span><strong>{d === 'pickup' ? C.pickupLabel : C.shipLabel}</strong><br /><small>{d === 'pickup' ? pickupNote : C.shipNote}</small></span>
+          <span><strong>{d === 'pickup' ? C.pickupLabel : C.shipLabel}</strong><br /><small>{d === 'pickup' ? pickupNote : shipNote}</small></span>
         </label>
       ))}
       {delivery === 'ship' && <label>{C.addressLabel}<AddressInput value={address} onChange={setAddress} style={inputStyle} /></label>}
@@ -55,6 +55,8 @@ export interface ShopPayOptions {
   contact: Contact
   quote: Quote
   analyticsItem: AnalyticsItem
+  /** A free code (magnets only): no card, the order is placed as is. */
+  freeCode?: string | null
   /** The server lost some photos: empty those slots and go back to them. */
   onMissing: (ids: Set<string>) => void
 }
@@ -75,9 +77,9 @@ export function useShopPay(o: ShopPayOptions) {
     e?.preventDefault()
     if (processing) return
     setProcessing(true); setError(null)
-    let token: string
+    let token: string | undefined
     try {
-      token = walletToken ?? (await payRef.current!.tokenize()).token
+      if (!o.freeCode) token = walletToken ?? (await payRef.current!.tokenize()).token
     } catch {
       setError('Check your card details and try again.')
       setProcessing(false)
@@ -86,7 +88,7 @@ export function useShopPay(o: ShopPayOptions) {
     try {
       const res = await fetch('/api/shop/magnet-order.json', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product: o.product, draftId: o.draftId, attemptId, sets: o.sets, magnets: o.items, delivery: o.delivery, address: o.address, contact: o.contact, paymentToken: token, attribution: readAttribution(), posthogId: posthogId() }),
+        body: JSON.stringify({ product: o.product, draftId: o.draftId, attemptId, sets: o.sets, magnets: o.items, delivery: o.delivery, address: o.address, contact: o.contact, paymentToken: token, ...(o.freeCode ? { freeCode: o.freeCode } : {}), attribution: readAttribution(), posthogId: posthogId() }),
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -100,7 +102,8 @@ export function useShopPay(o: ShopPayOptions) {
         return
       }
       setUnknownOutcome(false)
-      trackPaymentCompleted(o.quote.totalCents / 100, { kind: 'shop', transactionId: body.data.reference, items: [o.analyticsItem], extra: { sets: o.sets, product: o.product } })
+      // A free order isn't a sale: keep it out of the ad and revenue numbers.
+      if (!o.freeCode) trackPaymentCompleted(o.quote.totalCents / 100, { kind: 'shop', transactionId: body.data.reference, items: [o.analyticsItem], extra: { sets: o.sets, product: o.product } })
       setDone({ reference: body.data.reference, emailSent: !!body.data.emailSent })
     } catch (err) {
       // The card was read; the order request never came back. It may or may not have charged.

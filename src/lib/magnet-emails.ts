@@ -26,7 +26,7 @@ export function sendMagnetConfirmation(o: MagnetOrder) {
       : `We will ship ${p.it} within ${days} days to ${o.address}.`,
     sil && o.delivery === 'pickup' ? `Coming by the studio sooner? Ask us and we can usually print ${p.it} while you are here.` : '',
     sil ? `Want to decorate the frame yourself? Come by the studio any time we are open and we will set you up. It is included.` : '',
-    `Total paid ${formatMoney(o.amounts.totalCents)}.`,
+    o.freeCode ? `No charge, your code covered it.` : `Total paid ${formatMoney(o.amounts.totalCents)}.`,
     o.receiptUrl ? `Your receipt ${o.receiptUrl}` : '',
     `Questions? Reply to this email or call ${siteConfig.contactPhone}.`,
   ].filter(Boolean)
@@ -38,7 +38,7 @@ export async function sendMagnetOwnerNotice(o: MagnetOrder, adminUrl: string): P
     `New ${productOf(o) === 'silhouettes' ? 'silhouette' : 'photo magnet'} order ${o.id}`,
     `${productOf(o) === 'silhouettes' ? itemsLabel(o) : `${o.magnets.length} magnets (${o.sets} set${o.sets === 1 ? '' : 's'})`}, ${o.delivery === 'pickup' ? 'pickup' : `ship to ${o.address}`}`,
     `${o.contact.name} · ${o.contact.email} · ${o.contact.phone}`,
-    `Paid ${formatMoney(o.amounts.totalCents)}`,
+    o.freeCode ? `Free with code ${o.freeCode}` : `Paid ${formatMoney(o.amounts.totalCents)}`,
     `Print it from ${adminUrl}`,
   ]
   const results = await Promise.all(siteConfig.ownerEmails.map((to) =>

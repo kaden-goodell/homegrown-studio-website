@@ -30,12 +30,34 @@ function uuid(): string { return newAttemptId() }
 
 const magnetItem = (): AnalyticsItem => ({ item_id: 'photo-magnets', item_name: shopConfig.magnets.name, item_category: 'shop', price: shopConfig.magnets.setPriceCents / 100 })
 
-/** `initialSlots` is for tests only: it lets them start with photos already saved. */
-export default function MagnetOrderModal({ onClose, initialSlots }: { onClose: () => void; initialSlots?: (Slot | null)[] }) {
+export interface FreeCode { code: string; sets: number }
+const FREE_QUOTE = { subtotalCents: 0, taxCents: 0, shippingCents: 0, totalCents: 0 }
+
+/** Checks a free magnet code (made in /admin › More › Free photo magnets). */
+export async function checkFreeCode(code: string): Promise<{ ok: true; free: FreeCode } | { ok: false; error: string }> {
+  try {
+    const res = await fetch(`/api/shop/free-code.json?code=${encodeURIComponent(code.trim())}`, { cache: 'no-store' })
+    const body = await res.json().catch(() => ({}))
+    if (res.ok && body?.data) return { ok: true, free: { code: body.data.code, sets: body.data.sets } }
+    return { ok: false, error: body?.error ?? C.codeFailed }
+  } catch {
+    return { ok: false, error: C.codeFailed }
+  }
+}
+
+/**
+ * `freeCode`: a code already checked (from a /shop?code= link): the magnets are free and the count is set.
+ * `initialSlots` is for tests only: it lets them start with photos already saved.
+ */
+export default function MagnetOrderModal({ onClose, initialSlots, freeCode }: { onClose: () => void; initialSlots?: (Slot | null)[]; freeCode?: FreeCode | null }) {
   const [draftId] = useState(uuid)
   const [step, setStep] = useState<Step>('photos')
-  const [sets, setSets] = useState(1)
-  const [slots, setSlots] = useState<(Slot | null)[]>(() => slotsFor(1, initialSlots ?? []))
+  const [free, setFree] = useState<FreeCode | null>(freeCode ?? null)
+  const [sets, setSets] = useState(freeCode?.sets ?? 1)
+  const [slots, setSlots] = useState<(Slot | null)[]>(() => slotsFor(freeCode?.sets ?? 1, initialSlots ?? []))
+  const [codeOpen, setCodeOpen] = useState(false)
+  const [codeText, setCodeText] = useState('')
+  const [checkingCode, setCheckingCode] = useState(false)
   const [editing, setEditing] = useState<{ index: number; src: string; size: Size } | null>(null)
   const [delivery, setDelivery] = useState<Delivery>('pickup')
   const [address, setAddress] = useState('')
@@ -44,9 +66,9 @@ export default function MagnetOrderModal({ onClose, initialSlots }: { onClose: (
   const fileRef = useRef<HTMLInputElement>(null)
   const pickFor = useRef<number>(0)
 
-  const quote = useMemo(() => quoteMagnets(sets, delivery), [sets, delivery])
+  const quote = useMemo(() => (free ? { ...quoteMagnets(sets, delivery), ...FREE_QUOTE } : quoteMagnets(sets, delivery)), [sets, delivery, free])
   const shop = useShopPay({
-    product: 'magnets', draftId, sets, items: slots.map((s) => s?.photoId ?? null), delivery, address, contact, quote, analyticsItem: magnetItem(),
+    product: 'magnets', draftId, sets, freeCode: free?.code, items: slots.map((s) => s?.photoId ?? null), delivery, address, contact, quote, analyticsItem: magnetItem(),
     onMissing: (gone) => {
       setSlots((cur) => cur.map((sl) => (sl?.photoId && gone.has(sl.photoId) ? null : sl)))
       setStep('photos') // keep the error showing on the photos step
@@ -56,6 +78,14 @@ export default function MagnetOrderModal({ onClose, initialSlots }: { onClose: (
   const go = (next: Step) => { setError(null); setStep(next) }
   const uploading = slots.some((s) => s && !s.photoId)
   const changeSets = (n: number) => { const s = Math.min(shopConfig.magnets.maxSets, Math.max(1, n)); setSets(s); setSlots((cur) => slotsFor(s, cur)) }
+  async function applyCode() {
+    if (checkingCode || !codeText.trim()) return
+    setCheckingCode(true); setError(null)
+    const r = await checkFreeCode(codeText)
+    setCheckingCode(false)
+    if (!r.ok) { setError(r.error); return }
+    setFree(r.free); changeSets(r.free.sets); setCodeOpen(false)
+  }
 
   function pickPhoto(index: number) { setError(null); pickFor.current = index; fileRef.current?.click() }
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -104,6 +134,8 @@ export default function MagnetOrderModal({ onClose, initialSlots }: { onClose: (
     <button type="button" className="btn btn-primary" onClick={onClose}>Done</button>
   ) : step === 'photos' ? (
     <button type="button" className="btn btn-primary" disabled={!canContinueFromPhotos(slots)} onClick={() => go('delivery')}>{uploading ? C.uploading : 'Continue'}</button>
+  ) : step === 'delivery' && free ? (
+    <button type="button" className="btn btn-primary" disabled={!deliveryValid(delivery, address, contact) || processing || unknownOutcome} onClick={() => shop.pay()}>{processing ? 'Processing…' : C.placeFreeOrder}</button>
   ) : step === 'delivery' ? (
     <button type="button" className="btn btn-primary" disabled={!deliveryValid(delivery, address, contact)} onClick={() => { trackBeginCheckout('shop', quote.totalCents / 100, [magnetItem()], { sets }); go('pay') }}>Continue</button>
   ) : (
@@ -118,8 +150,8 @@ export default function MagnetOrderModal({ onClose, initialSlots }: { onClose: (
       stepKey={done ? 'confirmed' : editing ? 'crop' : step}
       stepName={done ? undefined : STEP_NAMES[step]}
       stepNumber={done ? undefined : step === 'photos' ? 1 : step === 'delivery' ? 2 : 3}
-      stepCount={done ? undefined : 3}
-      summary={done ? undefined : <p style={{ margin: 0 }}>{quote.magnets} magnets · {formatMoney(quote.subtotalCents)}</p>}
+      stepCount={done ? undefined : free ? 2 : 3}
+      summary={done ? undefined : <p style={{ margin: 0 }}>{quote.magnets} magnets · {free ? C.free : formatMoney(quote.subtotalCents)}</p>}
       onBack={!done && !editing && step !== 'photos' && !processing && !unknownOutcome ? () => go(step === 'pay' ? 'delivery' : 'photos') : undefined}
       footer={editing ? undefined : footer}
       leavePrompt={askToLeave && !done ? { title: C.leaveTitle, body: C.leaveBody, keepLabel: C.keep, leaveLabel: C.leave, onKeep: () => setAskToLeave(false), onLeave: onClose } : null}
@@ -134,12 +166,16 @@ export default function MagnetOrderModal({ onClose, initialSlots }: { onClose: (
         <MagnetCropper src={editing.src} size={editing.size} onDone={onCropped} onCancel={closeCropper} />
       ) : step === 'photos' ? (
         <div style={{ display: 'grid', gap: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <span>{C.setsLabel}</span>
-            <button type="button" className="btn btn-secondary" aria-label="Fewer magnets" onClick={() => changeSets(sets - 1)} disabled={sets <= 1}>−</button>
-            <strong>{quote.magnets}</strong>
-            <button type="button" className="btn btn-secondary" aria-label="More magnets" onClick={() => changeSets(sets + 1)} disabled={sets >= shopConfig.magnets.maxSets}>+</button>
-          </div>
+          {free ? (
+            <p style={{ margin: 0 }}><strong>{C.codeCovers(free.code, quote.magnets)}</strong></p>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <span>{C.setsLabel}</span>
+              <button type="button" className="btn btn-secondary" aria-label="Fewer magnets" onClick={() => changeSets(sets - 1)} disabled={sets <= 1}>−</button>
+              <strong>{quote.magnets}</strong>
+              <button type="button" className="btn btn-secondary" aria-label="More magnets" onClick={() => changeSets(sets + 1)} disabled={sets >= shopConfig.magnets.maxSets}>+</button>
+            </div>
+          )}
           <p style={{ margin: 0, fontSize: '0.9rem' }}>{C.photosHint}</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.6rem' }}>
             {slots.map((s, i) => s ? (
@@ -155,9 +191,18 @@ export default function MagnetOrderModal({ onClose, initialSlots }: { onClose: (
               <button key={i} type="button" aria-label="Add photo" onClick={() => pickPhoto(i)} style={{ aspectRatio: '1', borderRadius: 6, border: '2px dashed rgba(122,74,46,0.35)', background: 'transparent', fontSize: 28, color: 'var(--color-primary)' }}>+</button>
             ))}
           </div>
+          {!free && (codeOpen ? (
+            <form onSubmit={(e) => { e.preventDefault(); void applyCode() }} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <input aria-label={C.codeLabel} placeholder={C.codeLabel} value={codeText} onChange={(e) => setCodeText(e.target.value)} autoCapitalize="characters" autoComplete="off"
+                style={{ flex: 1, padding: '0.6rem 0.8rem', borderRadius: 10, border: '1px solid rgba(122,74,46,0.25)', fontSize: '1rem' }} />
+              <button type="submit" className="btn btn-secondary" disabled={checkingCode || !codeText.trim()}>{checkingCode ? 'Checking…' : 'Apply'}</button>
+            </form>
+          ) : (
+            <button type="button" onClick={() => setCodeOpen(true)} style={{ background: 'none', border: 0, padding: 0, textDecoration: 'underline', color: 'inherit', justifySelf: 'start', fontSize: '0.9rem' }}>{C.haveCode}</button>
+          ))}
         </div>
       ) : step === 'delivery' ? (
-        <DeliveryFields delivery={delivery} setDelivery={setDelivery} address={address} setAddress={setAddress} contact={contact} setContact={setContact} />
+        <DeliveryFields delivery={delivery} setDelivery={setDelivery} address={address} setAddress={setAddress} contact={contact} setContact={setContact} {...(free ? { shipNote: C.freeShipNote } : {})} />
       ) : (
         <PayStep formId="magnet-pay" itemsLine={`${quote.magnets} magnets`} quote={quote} shop={shop} walletLabel="Hometown Photo Magnets" />
       )}

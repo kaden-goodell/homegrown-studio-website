@@ -10,6 +10,7 @@ import { isAttemptId, attemptKey, chargeOutcomeOf, type CheckoutErrorCode } from
 import { isValidSets, quoteMagnets, isValidSilhouetteCount, quoteSilhouettes } from '@lib/magnet-pricing'
 import { isDraftId, isPhotoId, draftPhotoIds, newReference, saveOrder, orderForDraft, getPending, markPending, clearPending, type MagnetOrder } from '@lib/magnet-orders'
 import { sendMagnetConfirmation, sendMagnetOwnerNotice } from '@lib/magnet-emails'
+import { claimFreeCode, freeCodeState, getFreeCode, normalizeFreeCode, releaseFreeCode } from '@lib/free-magnet-codes'
 import { reportBooking } from '@lib/posthog-server'
 import { cleanAttribution } from '@lib/attribution'
 import { createLogger } from '@lib/logger'
@@ -61,7 +62,20 @@ const handle: APIRoute = async ({ request, clientAddress }) => {
   const missing = [...new Set((magnets as string[]).filter((p) => !uploaded.has(p)))]
   if (missing.length) return json(400, { error: 'Unable to complete magnet order', code: 'invalid', detail: 'Some photos did not save. Add them again.', missingPhotos: missing })
 
-  const quote = product === 'magnets' ? quoteMagnets(body.sets, delivery) : quoteSilhouettes(body.sets, delivery)
+  // A free code (made in /admin › More › Free photo magnets) covers the whole order: no card, no Square order.
+  const freeCode = body.freeCode == null || body.freeCode === '' ? null : normalizeFreeCode(body.freeCode)
+  if (body.freeCode != null && body.freeCode !== '' && !freeCode) return fail(400, 'That code doesn’t work. Check it and try again.')
+  if (freeCode) {
+    if (product !== 'magnets') return fail(400, 'That code is for photo magnets.')
+    const fc = await getFreeCode(freeCode)
+    if (!fc) return fail(400, 'That code doesn’t work. Check it and try again.')
+    if (freeCodeState(fc) !== 'ready') return fail(400, 'That code was already used.')
+    if (body.sets !== fc.sets) return fail(400, `That code is for ${fc.sets * m.setSize} magnets.`)
+  }
+
+  const quote = freeCode
+    ? { subtotalCents: 0, taxCents: 0, shippingCents: 0, totalCents: 0 }
+    : product === 'magnets' ? quoteMagnets(body.sets, delivery) : quoteSilhouettes(body.sets, delivery)
   const line = product === 'magnets'
     ? { variationId: m.square.variationId, name: ITEM_NAME, unitCents: m.setPriceCents, taxId: m.taxId, taxPercent: m.taxPercent }
     : { variationId: sil.square.variationId, name: SILHOUETTE_NAME, unitCents: sil.priceCents, taxId: sil.taxId, taxPercent: sil.taxPercent }
@@ -70,7 +84,7 @@ const handle: APIRoute = async ({ request, clientAddress }) => {
     id, createdAt: new Date().toISOString(), status: 'new', product, draftId: body.draftId, sets: body.sets, magnets: magnets as string[],
     delivery, address: delivery === 'ship' ? address : null, contact: { name, email, phone },
     amounts: { subtotalCents: quote.subtotalCents, taxCents: quote.taxCents, shippingCents: quote.shippingCents, totalCents: quote.totalCents },
-    doneAt: null, photosDeletedAt: null, emailed: {}, ...over,
+    doneAt: null, photosDeletedAt: null, emailed: {}, ...(freeCode ? { freeCode } : {}), ...over,
   })
   // Anyone signed in at /staff prints orders, from its Orders tab.
   const adminUrl = `${new URL(request.url).origin}/staff`
@@ -78,6 +92,20 @@ const handle: APIRoute = async ({ request, clientAddress }) => {
     const { sent } = await sendMagnetConfirmation(saved).catch(() => ({ sent: false }))
     await sendMagnetOwnerNotice(saved, adminUrl).catch(() => ({ sent: false }))
     return json(200, { data: { reference: saved.id, totalCents: saved.amounts.totalCents, receiptUrl, emailSent: sent } })
+  }
+
+  // --- Free code: claim it, then save. One code, one order. ---
+  if (freeCode) {
+    const claimed = await claimFreeCode(freeCode, { orderId: id, name })
+    if (claimed === 'missing') return fail(400, 'That code doesn’t work. Check it and try again.')
+    if (claimed === 'taken') return fail(400, 'That code was already used.')
+    const saved = record({ squareOrderId: 'free', paymentId: 'free', receiptUrl: null, ...(paymentBypassEnabled(request) ? { simulated: true } : {}) })
+    try { await saveOrder(saved) } catch (err) {
+      logger.error('free magnet order save failed', { id, code: freeCode, error: msg(err) })
+      await releaseFreeCode(freeCode, id).catch(() => undefined)
+      return fail(500, 'We could not save your order. Try again in a minute.')
+    }
+    return finish(saved, null)
   }
 
   // --- Preview / dev: no card charged, no Square ids needed ---
