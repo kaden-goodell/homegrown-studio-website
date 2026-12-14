@@ -311,6 +311,8 @@ export default function StaffConsole() {
   // "Switch" reuses it to re-pick an identity without asking again. A page
   // reload always starts back at the passcode screen (pick.json re-verifies it).
   const passcodeRef = useRef('')
+  /** Signed in with the admin passcode: picking an owner asks for nothing more. */
+  const [ownerUnlocked, setOwnerUnlocked] = useState(false)
   // Unsaved work on screen (My shifts › When I can work): leaving asks in the app first.
   const leaveGuard = useRef<LeaveGuard | null>(null)
   const [pendingLeave, setPendingLeave] = useState<{ go: () => void } | null>(null)
@@ -404,6 +406,7 @@ export default function StaffConsole() {
     clearKioskOut()
     setCover(null)
     passcodeRef.current = ''
+    setOwnerUnlocked(false)
     setMe(null)
     setRosterTarget(null)
     setPhase('login')
@@ -419,6 +422,7 @@ export default function StaffConsole() {
       if (!res.ok) { setLoginError((await res.json().catch(() => null))?.error ?? 'Login failed.'); return }
       const json = await res.json()
       passcodeRef.current = passcode
+      setOwnerUnlocked(json.data.owner === true)
       setStaffRoster(json.data.staff)
       setOwnerNames((json.data.staff as StaffMember[]).filter((m) => m.role === 'owner').map((m) => m.name))
       setPasscode('')
@@ -482,6 +486,7 @@ export default function StaffConsole() {
     await fetch('/api/staff/login.json', { method: 'DELETE' })
     window.posthog?.reset()
     passcodeRef.current = ''
+    setOwnerUnlocked(false)
     setMe(null)
     setStaffRoster([])
     setRosterTarget(null)
@@ -547,7 +552,7 @@ export default function StaffConsole() {
     return (
       <div style={{ ...card, background: 'rgba(255,255,255,0.85)', maxWidth: '22rem', margin: '0 auto', textAlign: 'center' }}>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontWeight: 600, color: 'var(--color-dark)', marginBottom: '0.35rem' }}>Staff check-in</h2>
-        <p style={{ fontSize: '0.875rem', color: 'var(--color-muted)', marginBottom: '1rem' }}>Enter the staff passcode.</p>
+        <p style={{ fontSize: '0.875rem', color: 'var(--color-muted)', marginBottom: '1rem' }}>Enter the staff passcode. Owners can use the admin passcode.</p>
         <label htmlFor="staff-passcode" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>Staff passcode</label>
         <input id="staff-passcode" type="password" autoComplete="current-password" value={passcode} onChange={(e) => setPasscode(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void doLogin() } }} placeholder="Passcode" style={{ ...field, width: '100%', marginBottom: '0.6rem' }} />
         {loginError && <p role="alert" style={{ color: '#b91c1c', fontSize: '0.875rem', marginBottom: '0.6rem' }}>{loginError}</p>}
@@ -563,6 +568,7 @@ export default function StaffConsole() {
         busy={pickBusy}
         error={pickError}
         showBack={pickAuthFailed}
+        ownerUnlocked={ownerUnlocked}
         onPick={doPick}
         onBack={() => { setPickError(null); setPickAuthFailed(false); setPhase('login') }}
       />

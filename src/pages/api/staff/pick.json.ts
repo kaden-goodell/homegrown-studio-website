@@ -43,14 +43,17 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const body = await request.json().catch(() => null)
   const passcode = typeof body?.passcode === 'string' ? body.passcode : ''
   const staffId = typeof body?.staffId === 'string' ? body.staffId : ''
-  if (!(await checkPasscode(passcode))) {
+  // The admin passcode works in the first box too: then an owner needs nothing more.
+  const staffOk = await checkPasscode(passcode)
+  const ownerOk = !staffOk && !!passcode && (await adminConfigured()) && (await checkAdminPasscode(passcode))
+  if (!staffOk && !ownerOk) {
     throttle.miss()
     await noteFailedSignIn()
     return refuse(401, { error: 'Incorrect passcode.' }, throttle.cookie)
   }
   const staff = (await listStaff()).find((m) => m.id === staffId)
   if (!staff) return refuse(400, { error: 'Unknown staff member — refresh and try again.' })
-  if (staff.role === 'owner') {
+  if (staff.role === 'owner' && !ownerOk) {
     const adminPasscode = typeof body?.adminPasscode === 'string' ? body.adminPasscode : ''
     if (!adminPasscode) return refuse(403, { error: OWNER_NEEDS_ADMIN(staff.name), needsAdminPasscode: true })
     const owner = signInThrottle(request, clientAddress, 'owner')

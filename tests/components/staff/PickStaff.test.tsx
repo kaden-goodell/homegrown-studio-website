@@ -22,4 +22,10 @@ describe('PickStaff (N1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to the team' }))
     expect(screen.getByRole('button', { name: 'Ava' })).toBeInTheDocument()
   })
+  it('signed in with the admin passcode, an owner’s name signs straight in', () => {
+    const onPick = vi.fn()
+    render(<PickStaff staff={staff} busy={false} error={null} showBack={false} ownerUnlocked onPick={onPick} onBack={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Catherine' }))
+    expect(onPick).toHaveBeenCalledWith('o')
+  })
 })

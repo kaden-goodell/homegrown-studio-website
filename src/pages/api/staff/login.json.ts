@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro'
 import { checkPasscode, passcodeConfigured, clearStaffCookie } from '@lib/staff-auth'
+import { adminConfigured, checkAdminPasscode } from '@lib/admin-auth'
 import { listStaff } from '@lib/staff-directory'
 import { recordAudit } from '@lib/audit'
 import { noteFailedSignIn, signInThrottle } from '@lib/staff-signin-failures'
@@ -10,6 +11,10 @@ export const prerender = false
  * First step of staff login: check the shared passcode and hand back the team
  * roster to pick from — no cookie yet. `pick.json` sets the identity cookie
  * once a specific staff member is chosen.
+ *
+ * The ADMIN passcode works here too (Kaden, 14 Dec 2026: "I don't want to type
+ * two passwords for one page"): `owner: true` comes back, and picking an owner
+ * then needs nothing more. The staff passcode alone still never makes an owner.
  */
 export const POST: APIRoute = async ({ request, clientAddress }) => {
   // Wrong passcodes are counted per device (5 per 5 minutes) and, more loosely, per address (N2), shared with pick.json (S1); right ones don't count.
@@ -22,7 +27,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   }
   const body = await request.json().catch(() => null)
   const passcode = typeof body?.passcode === 'string' ? body.passcode : ''
-  if (!(await checkPasscode(passcode))) {
+  const staffOk = await checkPasscode(passcode)
+  const ownerOk = !staffOk && !!passcode && (await adminConfigured()) && (await checkAdminPasscode(passcode))
+  if (!staffOk && !ownerOk) {
     // A wrong passcode has no staff identity yet; log where it came from.
     // (A good one is logged at pick.json, once a person is chosen. Rate-limited
     // requests return above, so this can't be used to flood the log.)
@@ -35,7 +42,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     })
     return new Response(JSON.stringify({ error: 'Incorrect passcode.' }), { status: 401, headers: throttle.cookie ? { 'Set-Cookie': throttle.cookie } : {} })
   }
-  return new Response(JSON.stringify({ data: { staff: await listStaff() } }), {
+  return new Response(JSON.stringify({ data: { staff: await listStaff(), owner: ownerOk } }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
   })

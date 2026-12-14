@@ -25,12 +25,14 @@ const tile: CSSProperties = {
  *  name re-sends it (kept in a ref by the caller) to `pick.json`, which sets
  *  the signed identity cookie. An owner's name also asks for the ADMIN
  *  passcode right here (N1): the shared staff passcode alone never makes
- *  someone an owner. */
+ *  someone an owner. Signed in with the admin passcode itself
+ *  (`ownerUnlocked`), an owner's name signs straight in. */
 export default function PickStaff({
   staff,
   busy,
   error,
   showBack,
+  ownerUnlocked,
   onPick,
   onBack,
 }: {
@@ -41,6 +43,8 @@ export default function PickStaff({
    *  passcode). A rate limit (429) or a storage hiccup (503) isn't an auth
    *  problem, so re-entering the passcode wouldn't help — don't offer it. */
   showBack: boolean
+  /** Signed in with the admin passcode: an owner's name signs straight in. */
+  ownerUnlocked?: boolean
   /** `adminPasscode` is sent only for an owner. */
   onPick: (staffId: string, adminPasscode?: string) => void
   /** Re-enter the passcode — the escape hatch when a pick attempt 401s. */
@@ -95,7 +99,7 @@ export default function PickStaff({
               key={m.id}
               type="button"
               disabled={busy}
-              onClick={() => { if (m.role === 'owner') { setAsking(m); setCode('') } else onPick(m.id) }}
+              onClick={() => { if (m.role === 'owner' && !ownerUnlocked) { setAsking(m); setCode('') } else onPick(m.id) }}
               style={{ ...tile, opacity: busy ? 0.6 : 1, cursor: busy ? 'default' : 'pointer' }}
             >
               {m.name}

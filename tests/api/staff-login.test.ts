@@ -7,6 +7,7 @@ vi.mock('@lib/staff-auth', () => ({
   passcodeConfigured: () => true,
   clearStaffCookie: () => 'hg_staff=; Max-Age=0',
 }))
+vi.mock('@lib/admin-auth', () => ({ adminConfigured: async () => true, checkAdminPasscode: async (p: string) => p === 'owner-secret' }))
 vi.mock('@lib/staff-directory', () => ({ listStaff: async () => [{ id: 'm1', name: 'Mara', role: 'crew' }] }))
 vi.mock('@lib/rate-limit', () => ({ rateLimited: () => false, rateLimitFull: () => false }))
 vi.mock('@lib/staff-signin-failures', async (orig) => ({ ...(await orig<any>()), noteFailedSignIn: async () => {} }))
@@ -30,5 +31,12 @@ describe('POST /api/staff/login.json', () => {
   it('logs nothing for a right passcode (pick.json logs the sign-in)', async () => {
     expect((await call('right')).status).toBe(200)
     expect(mockAudit).not.toHaveBeenCalled()
+  })
+
+  it('takes the admin passcode too, and says so (owner: true)', async () => {
+    const owner = await call('owner-secret')
+    expect(owner.status).toBe(200)
+    expect((await owner.json()).data.owner).toBe(true)
+    expect((await (await call('right')).json()).data.owner).toBe(false)
   })
 })

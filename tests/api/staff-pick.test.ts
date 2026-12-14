@@ -94,4 +94,12 @@ describe('POST /api/staff/pick.json', () => {
     const res = await call({ passcode: 'nope', staffId: 'm1' })
     expect(res.headers.get('Set-Cookie')).toMatch(/^hg_device=[A-Za-z0-9_-]{16,}; Path=\/; HttpOnly;/)
   })
+
+  it('signed in with the admin passcode itself, an owner needs nothing more', async () => {
+    const res = await call({ passcode: 'owner-secret', staffId: 'o1' })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Set-Cookie')).toBe('hg_staff=o1.def')
+    // ...and a crew name still works with it.
+    expect((await call({ passcode: 'owner-secret', staffId: 'm1' })).status).toBe(200)
+  })
 })
