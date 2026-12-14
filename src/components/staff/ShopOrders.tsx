@@ -51,6 +51,9 @@ export default function ShopOrders({ staff, onNewCount }: { staff: StaffMember; 
   return (
     <div>
       <StaffHeader title="Orders" staff={staff} />
+      <p style={{ margin: '0 0 1rem', fontSize: '0.9rem' }}>
+        Magnets with no order (samples, the display)? <a href="/staff/magnets-make" target="_blank" rel="noopener">Make magnets</a>
+      </p>
       {error && (
         <div role="alert" style={{ background: 'rgba(185,28,28,0.08)', border: '1px solid rgba(185,28,28,0.3)', borderRadius: '0.6rem', padding: '0.7rem 0.9rem', marginBottom: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
           <span style={{ flex: 1, fontSize: '0.875rem', color: '#b91c1c', fontWeight: 600 }}>{error}</span>

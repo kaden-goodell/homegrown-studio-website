@@ -82,6 +82,9 @@ export function FreeMagnetsSheet() {
         Make a code for free photo magnets. Send the link to the person it’s for, or tap Make them now to upload the photos yourself.
         Each code works once and covers everything, shipping too. The order shows up in /staff › Orders marked Free.
       </p>
+      <p className="adm-small">
+        Just want to print some, with no code or order? <a href="/staff/magnets-make" target="_blank" rel="noopener">Make magnets</a> (signed in at /staff).
+      </p>
 
       <div style={{ display: 'grid', gap: '0.75rem', margin: '0.5rem 0 1.25rem' }}>
         <div>

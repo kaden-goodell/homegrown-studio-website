@@ -1,0 +1,20 @@
+---
+// src/pages/staff/magnets-make.astro — magnets with no order: crop and print, nothing saved.
+export const prerender = false
+import { staffAuthorized } from '@lib/staff-auth'
+import MagnetMaker from '@components/staff/MagnetMaker'
+
+if (!(await staffAuthorized(Astro.request))) return Astro.redirect('/staff')
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Make magnets</title>
+</head>
+<body>
+  <MagnetMaker client:load />
+</body>
+</html>
