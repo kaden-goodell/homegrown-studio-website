@@ -44,6 +44,14 @@ export const shopContent = {
     readyPickup: 'They will be ready within 7 days. We will email you when you can pick them up.',
     readyShip: 'We will ship them within 7 days.',
     confirmedHeading: 'Your magnets are ordered',
+    // Free codes (/admin › More › Free photo magnets)
+    haveCode: 'Have a code?',
+    codeLabel: 'Code',
+    codeFailed: 'We could not check that code. Check your connection and try again.',
+    codeCovers: (code: string, magnets: number) => `Code ${code} covers ${magnets} magnets.`,
+    free: 'Free',
+    freeShipNote: 'Free with your code.',
+    placeFreeOrder: 'Place order',
   },
   silhouettes: {
     title: 'Framed Silhouettes',

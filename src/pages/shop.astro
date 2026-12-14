@@ -26,7 +26,7 @@ import { shopContent as c } from '@config/shop-content'
         <p style="color: var(--color-text);">{c.magnets.blurb}</p>
         <p class="font-semibold" style="color: var(--color-dark);">{c.magnets.price}</p>
         <p class="text-sm" style="color: var(--color-text);">{c.magnets.readyLine}</p>
-        <div><MagnetOrderButton client:visible /></div>
+        <div><MagnetOrderButton client:load /></div>
       </div>
     </article>
     {showSilhouettes && (

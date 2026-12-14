@@ -30,6 +30,8 @@ export interface MagnetOrder {
   paymentId: string
   receiptUrl: string | null
   simulated?: boolean
+  /** Made free with this code (/admin › More › Free photo magnets): nothing charged, nothing in Square. */
+  freeCode?: string
   doneAt: string | null
   photosDeletedAt: string | null
   /** Customer emails already sent, by status → ISO time. */

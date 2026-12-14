@@ -16,7 +16,7 @@ export function MagnetOrderCard({ order: o, onMove }: { order: MagnetOrder; onMo
         <span style={{ fontSize: '0.85rem' }}>{when}{o.simulated ? ' · test' : ''}</span>
       </div>
       <p style={{ margin: 0, fontWeight: 600 }}>
-        {sil ? `Framed silhouettes · ${itemsLabel(o)}` : itemsLabel(o)} · {o.delivery === 'pickup' ? 'Pickup' : `Ship to ${o.address}`} · {formatMoney(o.amounts.totalCents)}
+        {sil ? `Framed silhouettes · ${itemsLabel(o)}` : itemsLabel(o)} · {o.delivery === 'pickup' ? 'Pickup' : `Ship to ${o.address}`} · {o.freeCode ? `Free (code ${o.freeCode})` : formatMoney(o.amounts.totalCents)}
       </p>
       <StatusPills name={o.id} current={o.status} statuses={(o.delivery === 'pickup' ? PICKUP : SHIP).map((s) => [s, STATUS_LABEL[s]] as [MagnetStatus, string])} onMove={(s) => onMove(o.id, s)} />
       {o.status === 'cancelled' && <p style={{ margin: 0, fontSize: '0.85rem' }}>Cancelled here only. Refund it in Square.</p>}
