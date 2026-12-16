@@ -18,7 +18,7 @@ vi.mock('@lib/blob-store', () => ({
 }))
 
 import { bookingsOpenNow, kindOpenNow, bookingsClosedResponse } from '@lib/bookings-gate'
-import { getSwitchState, getSwitchStateStrict, hiccupPauseNote, resetSwitchCache } from '@lib/booking-switch'
+import { getSwitchState, getSwitchStateStrict, hiccupPauseNote, resetSwitchCache, saveSwitches } from '@lib/booking-switch'
 
 beforeEach(() => {
   resetSwitchCache()
@@ -55,5 +55,18 @@ describe('the switch on a fresh server that can’t reach the store', () => {
     state.fail = false
     resetSwitchCache()
     expect(await kindOpenNow('parties')).toBe(true) // never saved: BOOKINGS_OPEN applies again
+  })
+})
+
+describe('a switch saved before the old Square booking was removed', () => {
+  it('still reads (its `system` field is ignored) and saves without it', async () => {
+    state.fail = false
+    state.value = JSON.stringify({ v: 1, open: { parties: true, workshops: true, kits: false }, pauseNote: 'Back soon', previewToken: 't', system: { parties: 'own', classes: 'square' }, updatedAt: '2026-12-01T15:00:00.000Z', history: [] })
+    const s = await getSwitchStateStrict()
+    expect(s).toMatchObject({ source: 'saved', open: { parties: true, workshops: true, kits: false }, pauseNoteWritten: 'Back soon', previewToken: 't' })
+    expect(s).not.toHaveProperty('system')
+    expect(await bookingsOpenNow(undefined, 'workshops')).toBe(true)
+    await saveSwitches({ open: { parties: true, workshops: false, kits: false }, pauseNote: '' }, { expectedUpdatedAt: '2026-12-01T15:00:00.000Z', by: { id: 'admin', name: 'Owner' } as any })
+    expect(JSON.parse(state.value!)).not.toHaveProperty('system')
   })
 })
