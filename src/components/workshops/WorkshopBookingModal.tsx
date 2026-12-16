@@ -42,7 +42,9 @@ import {
   trackAddToCalendar,
   trackWaiverLinkClick,
 } from '@lib/analytics'
-import { readAttribution } from '@lib/attribution'
+import { attributionWithHeard } from '@lib/attribution'
+import HeardField, { type HeardFieldHandle } from '@components/shared/HeardField'
+import type { Heard } from '@lib/heard'
 import EmailMeThisClass from './EmailMeThisClass'
 
 interface WorkshopBookingModalProps {
@@ -102,6 +104,8 @@ export default function WorkshopBookingModal({ workshop, onClose, onBooked }: Wo
 
   const paymentFormRef = useRef<PaymentFormRef>(null)
   const contactRef = useRef<ContactFieldsHandle>(null)
+  const [heard, setHeard] = useState<Heard | ''>('')
+  const heardRef = useRef<HeardFieldHandle>(null)
   const policyRef = useRef<HTMLInputElement>(null)
   const formId = useId()
   const policyErrorId = useId()
@@ -197,7 +201,8 @@ export default function WorkshopBookingModal({ workshop, onClose, onBooked }: Wo
       setStep('details')
       return false
     }
-    const contactOk = contactRef.current?.check() ?? false
+    const contactFilled = contactRef.current?.check() ?? false
+    const contactOk = (heardRef.current?.check(contactFilled) ?? true) && contactFilled
     if (!agreedToPolicy) {
       setPolicyProblem(true)
       if (contactOk) {
@@ -268,7 +273,7 @@ export default function WorkshopBookingModal({ workshop, onClose, onBooked }: Wo
             seats,
             ...(tickets ? { tickets: ticketCounts } : {}),
             ...(options.length > 0 ? { picks } : {}),
-            attribution: readAttribution(),
+            attribution: attributionWithHeard(heard),
             posthogId: posthogId(),
             paymentTokens: tokens,
             sourceKind,
@@ -637,6 +642,7 @@ export default function WorkshopBookingModal({ workshop, onClose, onBooked }: Wo
     return (
       <form id={formId} onSubmit={handlePay} noValidate>
         <ContactFields ref={contactRef} value={contact} onChange={setContact} phoneRequired disabled={processing} />
+        <HeardField ref={heardRef} value={heard} onChange={setHeard} disabled={processing} />
 
         <div style={{ margin: '1.25rem 0', padding: '0.875rem 1rem', borderRadius: '0.75rem', background: 'var(--color-sand)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', fontSize: '0.9375rem', color: 'var(--color-dark)' }}>

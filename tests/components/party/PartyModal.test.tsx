@@ -145,6 +145,8 @@ function fillContact() {
   for (const [label, value] of [['First name', 'Ada'], ['Last name', 'Lovelace'], ['Email', 'ada@example.com'], ['Phone', '(256) 555-0123']] as const) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } })
   }
+  const heard = screen.queryByLabelText('How did you hear about us?')
+  if (heard) fireEvent.change(heard, { target: { value: 'friend' } })
 }
 
 async function pay(date = 'Nov 7', amount = '$300') {
@@ -639,10 +641,28 @@ describe('PartyModal — paying', () => {
       CONTACT_MESSAGES.lastName,
       CONTACT_MESSAGES.emailMissing,
       CONTACT_MESSAGES.phone,
+      'Pick how you heard about us.',
       'Tick the box to agree to the booking and cancellation policy.',
     ])
     expect(screen.getByLabelText('First name')).toHaveFocus()
     expect(requestsTo('book')).toHaveLength(0)
+  })
+
+  it('asks how they heard about us, and sends the answer with the booking', async () => {
+    open()
+    await toPay()
+    for (const [label, value] of [['First name', 'Ada'], ['Last name', 'Lovelace'], ['Email', 'ada@example.com'], ['Phone', '(256) 555-0123']] as const) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    }
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay $300 and reserve Nov 7' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Pick how you heard about us.')
+    expect(screen.getByLabelText('How did you hear about us?')).toHaveFocus()
+    expect(requestsTo('book')).toHaveLength(0)
+    fireEvent.change(screen.getByLabelText('How did you hear about us?'), { target: { value: 'google-maps' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Pay $300 and reserve Nov 7' }))
+    await waitFor(() => expect(requestsTo('book')).toHaveLength(1))
+    expect(JSON.parse(requestsTo('book')[0][1].body).attribution).toMatchObject({ heard: 'google-maps' })
   })
 
   it('needs a phone number for a party', async () => {

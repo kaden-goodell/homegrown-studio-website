@@ -9,6 +9,8 @@
  * never trusts the shape it is sent.
  */
 
+import { isHeard, type Heard } from './heard'
+
 export interface Touch {
   /** utm_source, else the referring site's host, else "direct". */
   source: string
@@ -32,6 +34,8 @@ export interface Attribution {
   last: Touch
   /** Visits seen so far (a visit = a page load at least 30 minutes after the last). */
   visits: number
+  /** What they told us at checkout ("How did you hear about us?"), when asked. */
+  heard?: Heard
 }
 
 const KEY = 'hs_attribution'
@@ -127,9 +131,20 @@ function cleanTouch(t: any): Touch | null {
 export function cleanAttribution(raw: unknown): Attribution | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as any
-  const first = cleanTouch(r.first)
+  const heard = isHeard(r.heard) ? r.heard : undefined
+  const first = cleanTouch(r.first) ?? (heard ? UNKNOWN_TOUCH() : null)
   const last = cleanTouch(r.last) ?? first
   if (!first || !last) return null
   const visits = Number.isInteger(r.visits) && r.visits > 0 && r.visits < 100000 ? r.visits : 1
-  return { first, last, visits }
+  return { first, last, visits, ...(heard ? { heard } : {}) }
+}
+
+/** A visit we have no record of (storage blocked), so a checkout answer is still kept. */
+const UNKNOWN_TOUCH = (): Touch => ({ source: 'unknown', medium: 'none', landing: '/', at: new Date().toISOString() })
+
+/** This visitor's attribution with their checkout answer added: what every booking form sends. */
+export function attributionWithHeard(heard: Heard | ''): Attribution | null {
+  const a = readAttribution()
+  if (!isHeard(heard)) return a
+  return a ? { ...a, heard } : { first: UNKNOWN_TOUCH(), last: UNKNOWN_TOUCH(), visits: 1, heard }
 }

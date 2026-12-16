@@ -58,7 +58,9 @@ import {
   trackShare,
   trackAddToCalendar,
 } from '@lib/analytics'
-import { readAttribution } from '@lib/attribution'
+import { attributionWithHeard } from '@lib/attribution'
+import HeardField, { type HeardFieldHandle } from '@components/shared/HeardField'
+import type { Heard } from '@lib/heard'
 
 interface PartyModalProps {
   onClose: () => void
@@ -272,6 +274,8 @@ export default function PartyModal({ onClose, initialStart, initialCraftId, init
   const [paymentReady, setPaymentReady] = useState(false)
   const paymentFormRef = useRef<PaymentFormRef>(null)
   const contactRef = useRef<ContactFieldsHandle>(null)
+  const [heard, setHeard] = useState<Heard | ''>('')
+  const heardRef = useRef<HeardFieldHandle>(null)
   const policyRef = useRef<HTMLInputElement>(null)
   // UI review (3 Nov): picking a date brings its start times into view (they sit under the date list).
   const timesRef = useRef<HTMLDivElement>(null)
@@ -870,7 +874,8 @@ export default function PartyModal({ onClose, initialStart, initialCraftId, init
   // ── Paying ────────────────────────────────────────────────────────────────
   /** Marks what's missing, goes to it, and says whether payment can go ahead. */
   function readyToPay(): boolean {
-    const contactOk = contactRef.current?.check() ?? contactIsUsable(contact, { phoneRequired: true })
+    const contactFilled = contactRef.current?.check() ?? contactIsUsable(contact, { phoneRequired: true })
+    const contactOk = (heardRef.current?.check(contactFilled) ?? true) && contactFilled
     if (!agreedToPolicy) {
       setPolicyProblem(true)
       if (contactOk) {
@@ -928,7 +933,7 @@ export default function PartyModal({ onClose, initialStart, initialCraftId, init
             addOns: chosenAddOns,
             craftId: selectedCraft.id,
             // Where this visitor first/last came from (Google, Facebook, a texted link…).
-            attribution: readAttribution(),
+            attribution: attributionWithHeard(heard),
             posthogId: posthogId(),
             customer: {
               firstName: contact.firstName.trim(),
@@ -1803,6 +1808,7 @@ export default function PartyModal({ onClose, initialStart, initialCraftId, init
         }}
       >
         <ContactFields ref={contactRef} value={contact} onChange={setContact} phoneRequired disabled={processing} />
+        <HeardField ref={heardRef} value={heard} onChange={setHeard} disabled={processing} />
 
         <div style={{ margin: '1.25rem 0' }}>
           <PartyPriceSummary summary={summary} />

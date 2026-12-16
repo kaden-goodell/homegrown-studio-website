@@ -70,6 +70,8 @@ const cont = () => fireEvent.click(screen.getByRole('button', { name: /^Continue
 function fillContact() {
   const all = { 'First name': 'Alice', 'Last name': 'Smith', Email: 'alice@test.com', Phone: '(256) 555-0123' }
   for (const [label, value] of Object.entries(all)) fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  const heard = screen.queryByLabelText('How did you hear about us?')
+  if (heard) fireEvent.change(heard, { target: { value: 'friend' } })
   fireEvent.click(screen.getByRole('checkbox'))
 }
 
