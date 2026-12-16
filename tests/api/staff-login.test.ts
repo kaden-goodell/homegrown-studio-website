@@ -8,7 +8,7 @@ vi.mock('@lib/staff-auth', () => ({
   clearStaffCookie: () => 'hg_staff=; Max-Age=0',
 }))
 vi.mock('@lib/admin-auth', () => ({ adminConfigured: async () => true, checkAdminPasscode: async (p: string) => p === 'owner-secret' }))
-vi.mock('@lib/staff-directory', () => ({ listStaff: async () => [{ id: 'm1', name: 'Mara', role: 'crew' }] }))
+vi.mock('@lib/staff-directory', () => ({ listStaff: async () => [{ id: 'm1', name: 'Mara', role: 'crew' }, { id: 'o1', name: 'Catherine', role: 'owner' }] }))
 vi.mock('@lib/rate-limit', () => ({ rateLimited: () => false, rateLimitFull: () => false }))
 vi.mock('@lib/staff-signin-failures', async (orig) => ({ ...(await orig<any>()), noteFailedSignIn: async () => {} }))
 
@@ -36,7 +36,10 @@ describe('POST /api/staff/login.json', () => {
   it('takes the admin passcode too, and says so (owner: true)', async () => {
     const owner = await call('owner-secret')
     expect(owner.status).toBe(200)
-    expect((await owner.json()).data.owner).toBe(true)
+    const ownerData = (await owner.json()).data
+    expect(ownerData.owner).toBe(true)
+    // Only owners to pick from: the admin passcode never signs in the crew.
+    expect(ownerData.staff.map((m: any) => m.id)).toEqual(['o1'])
     expect((await (await call('right')).json()).data.owner).toBe(false)
   })
 })

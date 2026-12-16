@@ -53,6 +53,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   }
   const staff = (await listStaff()).find((m) => m.id === staffId)
   if (!staff) return refuse(400, { error: 'Unknown staff member — refresh and try again.' })
+  // The admin passcode signs in owners only: the crew never get in on it.
+  if (ownerOk && staff.role !== 'owner') return refuse(403, { error: 'The admin passcode is for owners. Use the staff passcode.' })
   if (staff.role === 'owner' && !ownerOk) {
     const adminPasscode = typeof body?.adminPasscode === 'string' ? body.adminPasscode : ''
     if (!adminPasscode) return refuse(403, { error: OWNER_NEEDS_ADMIN(staff.name), needsAdminPasscode: true })
