@@ -37,6 +37,7 @@ import { PrintScheduleSheet } from './sheets/PrintScheduleSheet'
 import { FindSheet } from './sheets/FindSheet'
 import { AdminAccessSheet, ConnectionsSheet, NotifySheet } from './sheets/OwnerSheets'
 import { PromoSheet, PromosSheet } from './promos/PromosSheet'
+import { FeedbackSheet } from './sheets/FeedbackSheet'
 import { FreeMagnetsSheet } from './shop/FreeMagnetsSheet'
 import { ClosedDaysSheet, HoursSheet, RegisterSetupSheet } from './sheets/SettingsSheets'
 import { OnlineBookingSheet } from './sheets/OnlineBookingSheet'
@@ -493,6 +494,7 @@ function SheetContent({ sheet: s }: { sheet: Sheet }) {
         case 'schedule': return <PrintScheduleSheet />
         case 'quote-menu': return <QuoteMenuPage />
         case 'free-magnets': return <FreeMagnetsSheet />
+        case 'feedback': return <FeedbackSheet />
       }
   }
 }
