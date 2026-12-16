@@ -51,12 +51,26 @@ describe('checkRecentVisit', () => {
   })
   it('says why when there is no visit', async () => {
     expect(await checkRecentVisit({ email: 'kaden+nobody@ourhometownstudio.com' }, { now, square: square() }))
-      .toEqual({ found: false, reason: 'no Square customer has this email or phone' })
+      .toEqual({ found: false, reason: 'no Square customer or waiver has this email or phone' })
     const known = square({ customerIdsByEmail: vi.fn(async () => ['C1']) })
     expect(await checkRecentVisit({ email: 'kaden+old@ourhometownstudio.com' }, { now, square: known }))
-      .toEqual({ found: false, reason: 'no paid visit found in the last 60 days' })    // Both were asked: no order AND no payment.
+      .toEqual({ found: false, reason: 'no paid visit or waiver found in the last 60 days' })    // Both were asked: no order AND no payment.
     expect(known.hasCompletedOrder).toHaveBeenCalled()
     expect(known.hasCompletedPayment).toHaveBeenCalled()
+  })
+  it('signed a waiver or got the review email: counts, without asking Square', async () => {
+    const sq = square()
+    const cameIn = vi.fn(async () => 'signed a waiver')
+    expect(await checkRecentVisit({ email: ' Guest@Example.com ', phone: '(402) 980-2907' }, { now, square: sq, cameIn })).toEqual({ found: true })
+    expect(cameIn).toHaveBeenCalledWith({ email: 'guest@example.com', phone: '4029802907' })
+    expect(sq.customerIdsByEmail).not.toHaveBeenCalled()
+    // Works with Square not connected too.
+    expect(await checkRecentVisit({ email: 'guest@example.com' }, { now, square: null, cameIn })).toEqual({ found: true })
+  })
+  it('a card payment with only a receipt email (no Square customer) counts', async () => {
+    const sq = { ...square(), hasPaymentByEmail: vi.fn(async () => true) }
+    expect(await checkRecentVisit({ email: 'Buyer@Example.com' }, { now, square: sq, cameIn: async () => null })).toEqual({ found: true })
+    expect(sq.hasPaymentByEmail).toHaveBeenCalledWith('buyer@example.com', '2026-09-07T18:00:00.000Z', '2026-11-06T18:00:00.000Z')
   })
   it('without Square connected, nothing counts as a visit', async () => {
     expect((await checkRecentVisit({ email: 'kaden+x@ourhometownstudio.com' }, { now, square: null })).found).toBe(false)

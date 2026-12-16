@@ -44,7 +44,8 @@ export const GIFT_AMOUNT_CENTS = 2000
 /** At most this many cards go out on their own per studio day; the rest wait for an owner. */
 export const DAILY_AUTO_CAP = 5
 /** A paid visit within this many days counts. */
-export const VISIT_WINDOW_DAYS = 60
+/** A year: anyone who came since we opened (Kaden, 16 Dec 2026). */
+export const VISIT_WINDOW_DAYS = 365
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')

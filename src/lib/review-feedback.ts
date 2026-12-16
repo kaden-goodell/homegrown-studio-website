@@ -14,7 +14,7 @@ import { saveMintedGiftCard, newGiftCardRecordId, type MintedGiftCard } from '@l
 import { emailOwnersCopy, type OwnerEmail } from '@lib/submissions'
 import { studioDate } from '@lib/studio-time'
 import { createLogger } from '@lib/logger'
-import { checkRecentVisit, type VisitCheck } from '@lib/review-visit-check'
+import { checkRecentVisit, defaultCameIn, type VisitCheck } from '@lib/review-visit-check'
 import { REVIEW_COPY } from '@config/review-content'
 import type { GiftCard } from '@providers/interfaces/giftcard'
 import type { By } from '@lib/staff-auth'
@@ -165,7 +165,7 @@ export function defaultGiftDeps(over: Partial<GiftDeps> = {}): GiftDeps {
     mint: (p) => providers.giftcard.mint(p),
     saveCard: saveMintedGiftCard,
     send: sendEmail,
-    checkVisit: (who, opts) => checkRecentVisit(who, opts),
+    checkVisit: (who, opts) => checkRecentVisit(who, { ...opts, cameIn: defaultCameIn }),
     simulated: false,
     now: new Date(),
     ...over,

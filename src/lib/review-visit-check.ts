@@ -28,7 +28,12 @@ export interface VisitSquare {
   customerIdsByPhone(e164: string): Promise<string[]>
   hasCompletedOrder(customerIds: string[], startIso: string, endIso: string): Promise<boolean>
   hasCompletedPayment(customerIds: string[], startIso: string, endIso: string): Promise<boolean>
+  /** A completed payment whose receipt email is this one (card payments with no customer on them). */
+  hasPaymentByEmail?(email: string, startIso: string, endIso: string): Promise<boolean>
 }
+
+/** Ours, not Square's: a signed waiver, or on a list we emailed (Kaden, 16 Dec 2026: "anyone that paid, signed a waiver"). */
+export type CameIn = (who: { email: string; phone: string }) => Promise<string | null>
 
 export function squareVisitApi(config: SquareConfig): VisitSquare {
   const client = createSquareClient(config)
@@ -65,7 +70,33 @@ export function squareVisitApi(config: SquareConfig): VisitSquare {
       }
       return false
     },
+    async hasPaymentByEmail(email, beginTime, endTime) {
+      const page = await client.payments.list({ beginTime, endTime, locationId: config.locationId, sortField: 'CREATED_AT' })
+      for await (const p of page) {
+        if (p.status === 'COMPLETED' && (p.buyerEmailAddress ?? '').trim().toLowerCase() === email) return true
+      }
+      return false
+    },
   }
+}
+
+/** Signed a waiver (by email or phone), or was sent the review ask. Read-only. */
+export const defaultCameIn: CameIn = async ({ email, phone }) => {
+  const { lookupHouseholdEntry } = await import('@lib/waiver-store')
+  if (email && (await lookupHouseholdEntry(email))) return 'signed a waiver'
+  if (phone && (await lookupHouseholdEntry(phone))) return 'signed a waiver'
+  if (email && (await wasInvited(email))) return 'was sent the review email'
+  return null
+}
+
+/** The review-ask list: sha256 of each address (never the address), kv `review-invited` key `emails`. */
+export async function wasInvited(email: string): Promise<boolean> {
+  const { makeKvStore } = await import('@lib/blob-store')
+  const { createHash } = await import('node:crypto')
+  const raw = await makeKvStore('review-invited', 'review-invited').get('emails')
+  if (!raw) return false
+  const hashes = new Set<string>(JSON.parse(raw).hashes ?? [])
+  return hashes.has(createHash('sha256').update(email.trim().toLowerCase()).digest('hex'))
 }
 
 function defaultSquare(): VisitSquare | null {
@@ -77,18 +108,20 @@ function defaultSquare(): VisitSquare | null {
 /** A paid, completed visit by this email or phone in the last `days` days. */
 export async function checkRecentVisit(
   who: { email: string; phone?: string },
-  { now = new Date(), days = 60, square = defaultSquare() }: { now?: Date; days?: number; square?: VisitSquare | null } = {},
+  { now = new Date(), days = 60, square = defaultSquare(), cameIn = null }: { now?: Date; days?: number; square?: VisitSquare | null; cameIn?: CameIn | null } = {},
 ): Promise<VisitCheck> {
-  if (!square) return { found: false, reason: 'Square isn’t connected on this copy of the site, so no visit could be checked' }
   const email = emailKeyOf(who.email)
   const phone = phoneKeyOf(who.phone ?? '')
+  if (cameIn && (await cameIn({ email, phone }))) return { found: true }
+  if (!square) return { found: false, reason: 'Square isn’t connected on this copy of the site, so no visit could be checked' }
+  const start = new Date(now.getTime() - days * 24 * 60 * 60_000).toISOString()
   const found = new Set<string>()
   if (email) for (const id of await square.customerIdsByEmail(email)) found.add(id)
   if (phone) for (const id of await square.customerIdsByPhone(`+1${phone}`)) found.add(id)
-  if (found.size === 0) return { found: false, reason: 'no Square customer has this email or phone' }
-  const start = new Date(now.getTime() - days * 24 * 60 * 60_000).toISOString()
   const ids = [...found].slice(0, 10)
-  const paid = (await square.hasCompletedOrder(ids, start, now.toISOString()))
-    || (await square.hasCompletedPayment(ids, start, now.toISOString()))
-  return paid ? { found: true } : { found: false, reason: `no paid visit found in the last ${days} days` }
+  const paid = (ids.length > 0 && ((await square.hasCompletedOrder(ids, start, now.toISOString()))
+    || (await square.hasCompletedPayment(ids, start, now.toISOString()))))
+    || (!!email && !!square.hasPaymentByEmail && (await square.hasPaymentByEmail(email, start, now.toISOString())))
+  if (paid) return { found: true }
+  return { found: false, reason: ids.length === 0 ? 'no Square customer or waiver has this email or phone' : `no paid visit or waiver found in the last ${days} days` }
 }
