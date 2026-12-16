@@ -99,7 +99,9 @@ describe('POST /api/staff/pick.json', () => {
     const res = await call({ passcode: 'owner-secret', staffId: 'o1' })
     expect(res.status).toBe(200)
     expect(res.headers.get('Set-Cookie')).toBe('hg_staff=o1.def')
-    // ...and a crew name still works with it.
-    expect((await call({ passcode: 'owner-secret', staffId: 'm1' })).status).toBe(200)
+    // ...but it never signs in a crew name: that takes the staff passcode.
+    const crew = await call({ passcode: 'owner-secret', staffId: 'm1' })
+    expect(crew.status).toBe(403)
+    expect(crew.headers.get('Set-Cookie') ?? '').not.toMatch(/hg_staff=m1/)
   })
 })

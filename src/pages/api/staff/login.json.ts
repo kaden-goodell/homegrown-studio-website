@@ -42,7 +42,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     })
     return new Response(JSON.stringify({ error: 'Incorrect passcode.' }), { status: 401, headers: throttle.cookie ? { 'Set-Cookie': throttle.cookie } : {} })
   }
-  return new Response(JSON.stringify({ data: { staff: await listStaff(), owner: ownerOk } }), {
+  return new Response(JSON.stringify({ data: { staff: (await listStaff()).filter((m) => !ownerOk || m.role === 'owner'), owner: ownerOk } }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
   })
