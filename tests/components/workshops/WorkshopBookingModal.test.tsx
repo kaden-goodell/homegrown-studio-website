@@ -65,6 +65,8 @@ function fillContact(values: Partial<Record<'First name' | 'Last name' | 'Email'
   for (const [label, value] of Object.entries(all)) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } })
   }
+  const heard = screen.queryByLabelText('How did you hear about us?')
+  if (heard) fireEvent.change(heard, { target: { value: 'friend' } })
 }
 
 /** Details → Your details and payment, with `seats` seats and the contact fields filled in. */
@@ -281,6 +283,7 @@ describe('WorkshopBookingModal — what is missing is said, not hidden', () => {
       CONTACT_MESSAGES.lastName,
       CONTACT_MESSAGES.emailMissing,
       CONTACT_MESSAGES.phone,
+      'Pick how you heard about us.',
       'Tick the box to agree to the booking and cancellation policy.',
     ])
     expect(screen.getByLabelText('First name')).toHaveFocus()

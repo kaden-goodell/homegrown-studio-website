@@ -89,3 +89,21 @@ describe('captureAttribution', () => {
     expect(readAttribution()).toBeNull()
   })
 })
+
+describe('heard (How did you hear about us?)', () => {
+  const touch = { source: 'google', medium: 'organic', landing: '/parties', at: '2026-12-01T00:00:00.000Z' }
+  it('keeps a known answer', () => {
+    expect(cleanAttribution({ first: touch, last: touch, visits: 2, heard: 'friend' })?.heard).toBe('friend')
+  })
+  it('drops an unknown answer', () => {
+    expect(cleanAttribution({ first: touch, last: touch, visits: 2, heard: 'tv' })).not.toHaveProperty('heard')
+  })
+  it('keeps an answer even with no visit record', () => {
+    const a = cleanAttribution({ heard: 'instagram' })
+    expect(a?.heard).toBe('instagram')
+    expect(a?.first.source).toBe('unknown')
+  })
+  it('still rejects junk with no answer', () => {
+    expect(cleanAttribution({ visits: 3 })).toBeNull()
+  })
+})

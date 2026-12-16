@@ -41,6 +41,7 @@ export function bookingEvents(b: ServerBooking, now = new Date()): Record<string
   const source = a ? {
     first_source: a.first.source, first_medium: a.first.medium, first_campaign: a.first.campaign ?? null, first_landing: a.first.landing,
     last_source: a.last.source, last_medium: a.last.medium, last_campaign: a.last.campaign ?? null, visits_before_booking: a.visits,
+    ...(a.heard ? { heard: a.heard } : {}),
   } : {}
   const ts = now.toISOString()
   return [
@@ -51,7 +52,7 @@ export function bookingEvents(b: ServerBooking, now = new Date()): Record<string
       properties: {
         ...(anon && anon !== email ? { $anon_distinct_id: anon } : {}),
         $set: { email, name: `${b.firstName} ${b.lastName}`.trim(), last_booking_kind: b.kind, last_booking_at: ts },
-        $set_once: { first_booking_kind: b.kind, first_booking_at: ts, ...(a ? { first_source: a.first.source, first_medium: a.first.medium, first_campaign: a.first.campaign ?? null } : {}) },
+        $set_once: { first_booking_kind: b.kind, first_booking_at: ts, ...(a ? { first_source: a.first.source, first_medium: a.first.medium, first_campaign: a.first.campaign ?? null, ...(a.heard ? { heard: a.heard } : {}) } : {}) },
       },
     },
     {
