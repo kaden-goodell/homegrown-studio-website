@@ -42,10 +42,10 @@ export default function ReviewApp() {
       {rating > 0 && happy && (
         <div className="glass rounded-2xl" style={{ padding: '1.5rem 1.25rem', display: 'grid', gap: '0.9rem', textAlign: 'center' }}>
           <h2 className="font-heading" style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-dark)' }}>{C.happy.heading}</h2>
-          <p style={{ margin: 0, color: 'var(--color-text)' }}>{C.happy.text}</p>
+          <p style={{ margin: 0, color: 'var(--color-text)', textWrap: 'balance' }}>{C.happy.text}</p>
           <div style={{ display: 'grid', gap: '0.4rem' }}>
             <PublicLink site="google" rating={rating} big label={C.happy.google} />
-            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--color-muted)' }}>{C.happy.googleHint}</p>
+            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--color-muted)', textWrap: 'balance' }}>{C.happy.googleHint}</p>
           </div>
           <p style={{ margin: 0 }}><PublicLink site="facebook" rating={rating} label={C.happy.facebook} /></p>
           {!noteOpen && (
