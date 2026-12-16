@@ -22,9 +22,10 @@ export const REVIEW_COPY = {
 
   happy: {
     heading: 'That makes our day!',
-    text: 'Would you share it? A quick review helps people find us.',
-    google: 'Review us on Google',
-    facebook: 'Recommend us on Facebook',
+    text: 'Would you say that on Google? It takes about 20 seconds, and it’s the #1 way people in town find us.',
+    google: 'Leave a Google review',
+    googleHint: 'Opens our Google page. Just tap the stars and write a line or two.',
+    facebook: 'Or recommend us on Facebook',
     privateLink: 'Rather tell us privately? Send a note',
   },
 

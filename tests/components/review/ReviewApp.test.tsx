@@ -23,12 +23,12 @@ describe('ReviewApp (/review)', () => {
     expect(screen.getAllByRole('button', { name: /star/ })).toHaveLength(5)
   })
 
-  it('4 or 5 stars: big Google and Facebook buttons, and a private note on request', () => {
+  it('4 or 5 stars: a big Google button with what to expect, a Facebook link, and a private note on request', () => {
     render(<ReviewApp />)
     star(5)
     expect(screen.getByText('That makes our day!')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Review us on Google' })).toHaveAttribute('href', REVIEW_LINKS.google)
-    expect(screen.getByRole('link', { name: 'Recommend us on Facebook' })).toHaveAttribute('href', REVIEW_LINKS.facebook)
+    expect(screen.getByRole('link', { name: 'Leave a Google review' })).toHaveAttribute('href', REVIEW_LINKS.google)
+    expect(screen.getByRole('link', { name: 'Or recommend us on Facebook' })).toHaveAttribute('href', REVIEW_LINKS.facebook)
     expect(screen.queryByLabelText(/What happened/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Rather tell us privately? Send a note' }))
     expect(screen.getByLabelText(/What happened/)).toBeInTheDocument()
