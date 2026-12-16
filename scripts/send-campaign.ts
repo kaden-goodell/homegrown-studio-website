@@ -4,6 +4,7 @@
  *   npx tsx scripts/send-campaign.ts --html scripts/campaigns/review-ask-2026-12.html --subject "…" --campaign review-ask-2026-12               # dry run
  *   npx tsx scripts/send-campaign.ts … --to you@example.com --send     # one test copy
  *   npx tsx scripts/send-campaign.ts … --all --send                    # everyone (same list as send-newsletter.ts)
+ *   npx tsx scripts/send-campaign.ts … --list people.txt --send        # one address per line (keep it outside the repo)
  *
  * Refuses to send unless every ourhometownstudio.com link carries
  * utm_campaign=<campaign>, and the HTML has {{OPEN_PIXEL_URL}} (filled per
@@ -24,12 +25,13 @@ const arg = (name: string) => { const i = args.indexOf(name); return i >= 0 ? ar
 const SEND = args.includes('--send')
 const ALL = args.includes('--all')
 const TO = arg('--to')
+const LIST = arg('--list')
 const htmlPath = arg('--html')
 const subject = arg('--subject')
 const campaign = arg('--campaign')
 if (!htmlPath || !subject || !campaign) throw new Error('Pass --html, --subject and --campaign')
 if (!/^[a-z0-9-]{1,40}$/.test(campaign)) throw new Error('--campaign: lowercase letters, digits and dashes')
-if (SEND && !TO && !ALL) throw new Error('With --send, pass --to <address> for a test or --all for everyone')
+if (SEND && !TO && !ALL && !LIST) throw new Error('With --send, pass --to <address> for a test, --list <file>, or --all for everyone')
 
 const ORIGIN = 'https://ourhometownstudio.com'
 const FROM = '"Hometown Studio" <contact@ourhometownstudio.com>'
@@ -77,7 +79,16 @@ async function recipients(): Promise<string[]> {
 
 const skipLog = arg('--skip-sent')
 const alreadySent = new Set<string>(skipLog ? readFileSync(skipLog, 'utf8').split('\n').filter((l) => l.includes(' sent ')).map((l) => l.trim().split(' ').pop()!) : [])
-const list = (TO ? [normEmail(TO)] : await recipients()).filter((e) => !alreadySent.has(emailKey(e).slice(0, 12)))
+async function fromFile(path: string): Promise<string[]> {
+  const listed = JSON.parse(execFileSync('netlify', ['blobs:list', 'newsletter-unsubscribes', '--json'], { encoding: 'utf8' }))
+  const optedOut = new Set<string>((listed.blobs ?? []).map((b: any) => b.key))
+  const all = [...new Set(readFileSync(path, 'utf8').split('\n').map((l) => normEmail(l)).filter((e) => e.includes('@')))]
+  const out = all.filter((e) => !optedOut.has(emailKey(e)))
+  console.log(`In the file: ${all.length} · unsubscribed: ${all.length - out.length} · will send: ${out.length}`)
+  return out
+}
+
+const list = (TO ? [normEmail(TO)] : LIST ? await fromFile(LIST) : await recipients()).filter((e) => !alreadySent.has(emailKey(e).slice(0, 12)))
 if (!SEND) { console.log('Dry run, nothing sent. Recipients:', list.length); process.exit(0) }
 
 const transport = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: env.GMAIL_USER, pass: env.GMAIL_APP_PASSWORD } })
