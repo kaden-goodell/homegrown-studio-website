@@ -357,3 +357,17 @@ export function trackMarkupEvent(event: string, props: Record<string, string | n
   if (!EVENT_NAME.test(event)) return
   capture(event, props)
 }
+
+// /review (table-card QR code). Stars and which site only: never a name, email or what they wrote.
+
+export function trackReviewRating(rating: number): void {
+  capture('review_rating', { rating })
+}
+
+export function trackReviewLinkClick(site: 'google' | 'facebook', rating: number): void {
+  capture('review_link_click', { site, rating })
+}
+
+export function trackFeedbackSubmitted(rating: number): void {
+  capture('feedback_submitted', { rating })
+}

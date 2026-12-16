@@ -16,6 +16,7 @@ const ROWS: [MorePage, string, string][] = [
   ['schedule', 'Print schedule', 'A week’s schedule for the window'],
   ['staff', 'Staff', 'Who’s on, who can work, calendar links'],
   ['promos', 'Promotions', 'Codes, early-bird'],
+  ['feedback', 'Review notes', 'Private notes from the review page'],
   ['register', 'Register setup', 'The class tax and Classes category on the register'],
   ['reports', 'Reports', 'Any month or year, and the tax split'],
   ['records', 'Records', 'Download waivers, check-ins and who did what'],

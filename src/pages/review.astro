@@ -1,0 +1,14 @@
+---
+export const prerender = true
+
+import Layout from '@layouts/Layout.astro'
+import ReviewApp from '@components/review/ReviewApp'
+import { REVIEW_COPY } from '@config/review-content'
+---
+
+{/* The table-card QR code (Nov 2026). Not in the menu; utm tags on the QR link are picked up like any page. */}
+<Layout title="Review" description={REVIEW_COPY.heading} noindex>
+  <section class="max-w-md mx-auto px-4 pb-16" style="padding-top: 5rem;">
+    <ReviewApp client:load />
+  </section>
+</Layout>

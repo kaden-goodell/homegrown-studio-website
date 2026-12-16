@@ -37,6 +37,7 @@ import { PrintScheduleSheet } from './sheets/PrintScheduleSheet'
 import { FindSheet } from './sheets/FindSheet'
 import { AdminAccessSheet, ConnectionsSheet, NotifySheet } from './sheets/OwnerSheets'
 import { PromoSheet, PromosSheet } from './promos/PromosSheet'
+import { FeedbackSheet } from './sheets/FeedbackSheet'
 import { ClosedDaysSheet, HoursSheet, RegisterSetupSheet } from './sheets/SettingsSheets'
 import { OnlineBookingSheet } from './sheets/OnlineBookingSheet'
 import { ImportSquareSheet } from './sheets/ImportSquareSheet'
@@ -481,6 +482,7 @@ function SheetContent({ sheet: s }: { sheet: Sheet }) {
         case 'help': return <HelpSheet />
         case 'activity': return <ActivitySheet />
         case 'find': return <FindSheet />
+        case 'feedback': return <FeedbackSheet />
         case 'schedule': return <PrintScheduleSheet />
       }
   }
