@@ -12,7 +12,7 @@ const m = vi.hoisted(() => ({
 vi.mock('@lib/email', () => ({ sendEmail: (...a: any[]) => m.send(...a) }))
 vi.mock('@lib/owner-alert', () => ({ alertOwners: (...a: any[]) => m.alert(...a) }))
 vi.mock('@config/providers', () => ({ providers: { giftcard: { mint: (...a: any[]) => m.mint(...a) } } }))
-vi.mock('@lib/review-visit-check', () => ({ checkRecentVisit: (...a: any[]) => m.visit(...a) }))
+vi.mock('@lib/review-visit-check', () => ({ checkRecentVisit: (...a: any[]) => m.visit(...a), defaultCameIn: async () => null }))
 vi.mock('@lib/posthog-server', () => ({ reportServerEvent: (...a: any[]) => m.report(...a) }))
 vi.mock('@lib/gift-cards', async (orig) => ({
   ...(await orig<typeof import('@lib/gift-cards')>()),

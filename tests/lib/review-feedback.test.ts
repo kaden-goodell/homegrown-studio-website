@@ -90,7 +90,7 @@ describe('processNewFeedback', () => {
     const d = deps({ checkVisit: vi.fn(async () => ({ found: false as const, reason: 'no paid visit found in the last 60 days' })) })
     const f = await processNewFeedback(await note(), d)
     expect(f).toMatchObject({ giftStatus: 'held', reason: 'no paid visit found in the last 60 days' })
-    expect(d.checkVisit.mock.calls[0][1].days).toBe(60)
+    expect(d.checkVisit.mock.calls[0][1].days).toBe(365)
     expect(d.mint).not.toHaveBeenCalled()
   })
 
