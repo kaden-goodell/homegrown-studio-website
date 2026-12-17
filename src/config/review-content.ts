@@ -15,24 +15,17 @@ export const REVIEW_LINKS = {
 } as const
 
 export const REVIEW_COPY = {
-  heading: 'How was your visit?',
-  underStars: 'Tap a star. It only takes a few seconds.',
-  /** aria-label for each star: "3 stars". */
-  starLabel: (n: number) => `${n} star${n === 1 ? '' : 's'}`,
+  /** No stars on the page (Kaden, 17 Dec 2026): people took tapping a star for the review itself. */
+  heading: 'Thanks for making something with us!',
+  text: 'Would you leave us a Google review? It’s how most people find\u00a0us.',
+  google: 'Leave a Google review',
+  googleHint: 'Opens our Google page. Tap the stars and write a line or two.',
+  facebook: 'Or recommend us on Facebook',
+  privateLink: 'Something not right? Tell us privately',
 
-  happy: {
-    heading: 'That makes our day!',
-    text: 'Would you say that on Google? It’s how most people find\u00a0us.',
-    google: 'Leave a Google review',
-    googleHint: 'Opens our Google page. Just tap the stars and write a line or two.',
-    facebook: 'Or recommend us on Facebook',
-    privateLink: 'Rather tell us privately? Send a note',
-  },
-
-  unhappy: {
-    heading: 'We’re sorry it wasn’t great.',
-    text: 'Tell us what happened. Catherine reads every note herself and will get back to you.',
-    publicLinks: 'You can also leave a public review on Google or Facebook.',
+  private: {
+    heading: 'Tell us what happened.',
+    text: 'Catherine reads every note herself and will get back to you.',
   },
 
   form: {

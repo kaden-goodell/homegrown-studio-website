@@ -13,64 +13,60 @@ afterEach(() => {
   delete (window as any).posthog
 })
 
-const star = (n: number) => fireEvent.click(screen.getByRole('button', { name: `${n} star${n === 1 ? '' : 's'}` }))
+const openNote = () => fireEvent.click(screen.getByRole('button', { name: 'Something not right? Tell us privately' }))
 
 describe('ReviewApp (/review)', () => {
-  it('starts with five stars and the heading', () => {
+  it('has no stars: the Google button comes first, with what to expect, then Facebook', () => {
     render(<ReviewApp />)
-    expect(screen.getByRole('heading', { name: 'How was your visit?' })).toBeInTheDocument()
-    expect(screen.getByText('Tap a star. It only takes a few seconds.')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /star/ })).toHaveLength(5)
-  })
-
-  it('4 or 5 stars: a big Google button with what to expect, a Facebook link, and a private note on request', () => {
-    render(<ReviewApp />)
-    star(5)
-    expect(screen.getByText('That makes our day!')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Thanks for making something with us!' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /star/i })).toBeNull()
     expect(screen.getByRole('link', { name: 'Leave a Google review' })).toHaveAttribute('href', REVIEW_LINKS.google)
+    expect(screen.getByText('Opens our Google page. Tap the stars and write a line or two.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Or recommend us on Facebook' })).toHaveAttribute('href', REVIEW_LINKS.facebook)
     expect(screen.queryByLabelText(/What happened/)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Rather tell us privately? Send a note' }))
-    expect(screen.getByLabelText(/What happened/)).toBeInTheDocument()
-    expect(capture).toHaveBeenCalledWith('review_rating', { rating: 5 })
   })
 
-  it('1 to 3 stars: the make-it-right form, with the public review links still there', () => {
+  it('counts which review link was tapped, nothing else', () => {
     render(<ReviewApp />)
-    star(2)
-    expect(screen.getByText('We’re sorry it wasn’t great.')).toBeInTheDocument()
-    expect(screen.getByLabelText(/What happened/)).toBeInTheDocument()
-    expect(screen.getByLabelText(/Phone/)).toBeInTheDocument()
-    expect(screen.getByText('(optional)')).toBeInTheDocument()
-    expect(screen.getByText('You can also leave a public review on Google or Facebook.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Google' })).toHaveAttribute('href', REVIEW_LINKS.google)
-    fireEvent.click(screen.getByRole('link', { name: 'Facebook' }))
-    expect(capture).toHaveBeenCalledWith('review_link_click', { site: 'facebook', rating: 2 })
+    fireEvent.click(screen.getByRole('link', { name: 'Leave a Google review' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Or recommend us on Facebook' }))
+    expect(capture).toHaveBeenCalledWith('review_link_click', { site: 'google' })
+    expect(capture).toHaveBeenCalledWith('review_link_click', { site: 'facebook' })
   })
 
-  it('never mentions a gift card on screen', async () => {
+  it('the private note opens on request, under the public links (which stay)', () => {
+    render(<ReviewApp />)
+    openNote()
+    expect(screen.getByText('Tell us what happened.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/What happened/)).toBeInTheDocument()
+    expect(screen.getByText('(optional)')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Leave a Google review' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Something not right? Tell us privately' })).toBeNull()
+  })
+
+  it('sends the note with no stars and never mentions a gift card on screen', async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ data: { ok: true } }) }))
     vi.stubGlobal('fetch', fetchMock)
     const { container } = render(<ReviewApp />)
-    star(1)
+    openNote()
     expect(container.textContent).not.toMatch(/gift|card|\$20/i)
     fireEvent.change(screen.getByLabelText(/What happened/), { target: { value: 'Broken glue gun' } })
     fireEvent.change(screen.getByLabelText(/Your name/), { target: { value: 'Dana Planner' } })
     fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: 'kaden+ui@ourhometownstudio.com' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send to Catherine' }))
     expect(await screen.findByText('Thank you for telling us.')).toBeInTheDocument()
-    expect(screen.getByText('Catherine will be in touch soon.')).toBeInTheDocument()
     expect(container.textContent).not.toMatch(/gift|card|\$20/i)
-    expect(JSON.parse((fetchMock.mock.calls[0] as any)[1].body)).toMatchObject({ rating: 1, text: 'Broken glue gun', name: 'Dana Planner', email: 'kaden+ui@ourhometownstudio.com', phone: '' })
-    // Analytics carries the stars only.
-    expect(capture).toHaveBeenCalledWith('feedback_submitted', { rating: 1 })
+    const body = JSON.parse((fetchMock.mock.calls[0] as any)[1].body)
+    expect(body).toMatchObject({ text: 'Broken glue gun', name: 'Dana Planner', email: 'kaden+ui@ourhometownstudio.com', phone: '' })
+    expect(body).not.toHaveProperty('rating')
+    expect(capture).toHaveBeenCalledWith('feedback_submitted', {})
     expect(JSON.stringify(capture.mock.calls)).not.toMatch(/Dana|kaden|glue/)
   })
 
   it('shows the server’s problem next to the field', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ error: 'Add your name.', field: 'name' }) })))
     render(<ReviewApp />)
-    star(3)
+    openNote()
     fireEvent.click(screen.getByRole('button', { name: 'Send to Catherine' }))
     expect(await screen.findByText('Add your name.')).toBeInTheDocument()
   })

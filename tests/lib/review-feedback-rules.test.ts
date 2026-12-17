@@ -9,9 +9,11 @@ describe('checkFeedback', () => {
     expect(r.ok).toBe(true)
     if (r.ok) expect(r.value).toEqual({ rating: 2, text: 'The glue gun was broken.', name: 'Dana Planner', email: 'kaden+review@ourhometownstudio.com', phone: '' })
   })
-  it('needs 1 to 5 whole stars', () => {
-    for (const rating of [0, 6, 2.5, 'x', undefined]) expect(checkFeedback(good({ rating }))).toMatchObject({ ok: false, field: 'form' })
+  it('stars are optional: none is a private note (0); given, they are 1 to 5 whole stars', () => {
+    for (const rating of [6, 2.5, 'x', -1]) expect(checkFeedback(good({ rating }))).toMatchObject({ ok: false, field: 'form' })
     expect(checkFeedback(good({ rating: '5' })).ok).toBe(true)
+    const none = checkFeedback(good({ rating: undefined }))
+    expect(none).toMatchObject({ ok: true, value: { rating: 0 } })
   })
   it('names the missing field', () => {
     expect(checkFeedback(good({ text: '  ' }))).toMatchObject({ ok: false, field: 'text' })
@@ -43,6 +45,9 @@ describe('giftDecision', () => {
   it('4 and 5 stars never get a card', () => {
     expect(giftDecision({ rating: 4, alreadyHadCard: false, visit: found, sentToday: 0 })).toEqual({ action: 'none' })
     expect(giftDecision({ rating: 5, alreadyHadCard: false, visit: found, sentToday: 0 })).toEqual({ action: 'none' })
+  })
+  it('a private note with no stars (0) is treated like 1 to 3 stars', () => {
+    expect(giftDecision({ rating: 0, alreadyHadCard: false, visit: found, sentToday: 0 })).toEqual({ action: 'mint' })
   })
   it('1 to 3 stars with a visit and room today get one', () => {
     for (const rating of [1, 2, 3]) expect(giftDecision({ rating, alreadyHadCard: false, visit: found, sentToday: 4 })).toEqual({ action: 'mint' })

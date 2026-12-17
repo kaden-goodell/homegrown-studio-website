@@ -294,6 +294,8 @@ export async function declineFeedback(id: string, now = new Date()): Promise<Own
 // ── Telling the owners ──────────────────────────────────────────────────────
 
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
+/** "3 of 5" for a star rating; a note sent without stars (rating 0) is a private note. */
+const ratingWords = (n: number) => (n > 0 ? `${n} of 5` : 'No stars (private note)')
 
 function giftLine(f: Feedback): string {
   const label = GIFT_STATUS_LABEL[f.giftStatus]
@@ -304,10 +306,10 @@ export function ownerEmail(f: Feedback, adminUrl: string): OwnerEmail {
   return {
     kicker: 'Private feedback from /review',
     title: f.name,
-    summary: `${stars(f.rating)} ${f.rating} of 5`,
+    summary: f.rating > 0 ? `${stars(f.rating)} ${f.rating} of 5` : 'Private note',
     person: { name: f.name, email: f.email, phone: f.phone },
     sections: [
-      { title: 'What they said', rows: [['Stars', `${f.rating} of 5`], ['What happened', f.text]] },
+      { title: 'What they said', rows: [['Stars', ratingWords(f.rating)], ['What happened', f.text]] },
       ...(f.rating <= 3 ? [{ title: 'Gift card', rows: [['Status', giftLine(f)], ...(f.gan ? [['Card number', f.gan]] : [])] as [string, string][] }] : []),
     ],
     adminUrl,
@@ -316,7 +318,7 @@ export function ownerEmail(f: Feedback, adminUrl: string): OwnerEmail {
 }
 
 export function emailOwners(f: Feedback, adminUrl: string): Promise<boolean> {
-  return emailOwnersCopy({ subject: `${f.rating}-star note from ${f.name}`, email: ownerEmail(f, adminUrl) }).catch(() => false)
+  return emailOwnersCopy({ subject: f.rating > 0 ? `${f.rating}-star note from ${f.name}` : `Private note from ${f.name}`, email: ownerEmail(f, adminUrl) }).catch(() => false)
 }
 
 /** "2-star note from Dana Planner: The glue gun was broken… Card waiting for you. Details at …/admin." */
@@ -324,5 +326,5 @@ export function ownerText(f: Feedback, adminUrl: string): string {
   const said = f.text.replace(/\s+/g, ' ').trim()
   const short = said.length > 80 ? `${said.slice(0, 77).trimEnd()}…` : said
   const card = f.rating <= 3 ? ` Gift card: ${GIFT_STATUS_LABEL[f.giftStatus].toLowerCase()}.` : ''
-  return `${f.rating}-star note from ${f.name}: ${short}${card} Details in your email and at ${adminUrl.replace(/^https?:\/\//, '')}.`
+  return `${f.rating > 0 ? `${f.rating}-star note` : 'Private note'} from ${f.name}: ${short}${card} Details in your email and at ${adminUrl.replace(/^https?:\/\//, '')}.`
 }

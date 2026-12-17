@@ -52,9 +52,14 @@ const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice
 
 export type Checked = { ok: true; value: NewFeedback } | { ok: false; field: string; error: string }
 
-/** Stars 1–5, what happened, name and email are required; phone is optional but must be a real number when given. */
+/**
+ * What happened, name and email are required; phone is optional but must be a
+ * real number when given. Stars 1–5 come from older pages; the page without
+ * stars (Kaden, 17 Dec 2026) sends none, saved as 0 = a private note, which
+ * counts as unhappy (card rules apply, like 1–3 stars).
+ */
 export function checkFeedback(body: any): Checked {
-  const rating = Number(body?.rating)
+  const rating = body?.rating === undefined || body?.rating === null ? 0 : Number(body.rating)
   const value: NewFeedback = {
     rating,
     text: str(body?.text, 3000),
@@ -62,7 +67,7 @@ export function checkFeedback(body: any): Checked {
     email: str(body?.email, 160),
     phone: str(body?.phone, 30),
   }
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { ok: false, field: 'form', error: 'Tap a star first.' }
+  if (!Number.isInteger(rating) || rating < 0 || rating > 5) return { ok: false, field: 'form', error: 'Something went wrong. Please try again.' }
   if (!value.text) return { ok: false, field: 'text', error: 'Tell us what happened.' }
   if (!value.name) return { ok: false, field: 'name', error: 'Add your name.' }
   if (!EMAIL_RE.test(value.email)) return { ok: false, field: 'email', error: 'That email doesn’t look right. Check for typos.' }

@@ -28,9 +28,13 @@ export function FeedbackCard({ feedback: f, onAction }: { feedback: Feedback; on
   return (
     <article className="glass rounded-2xl" style={{ padding: '1.25rem', display: 'grid', gap: '0.7rem', fontSize: '1rem', color: 'var(--color-text)' }}>
       <div>
+        {f.rating > 0 ? (
         <p aria-label={`${f.rating} of 5 stars`} style={{ margin: 0, fontSize: '1.5rem', letterSpacing: '0.1em', color: 'var(--color-primary)' }}>
           {'★'.repeat(f.rating)}<span style={{ color: 'var(--color-field-border)' }}>{'☆'.repeat(5 - f.rating)}</span>
         </p>
+        ) : (
+        <p style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, color: 'var(--color-primary)' }}>Private note</p>
+        )}
         <h2 className="font-heading" style={{ margin: '0.2rem 0 0', fontSize: '1.25rem', color: 'var(--color-dark)' }}>{f.name}</h2>
         <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--color-muted)' }}>{when(f.createdAt)}</p>
       </div>
