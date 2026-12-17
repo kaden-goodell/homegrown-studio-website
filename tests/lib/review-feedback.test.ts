@@ -8,7 +8,7 @@ vi.mock('@lib/review-visit-check', () => ({ checkRecentVisit: vi.fn(async () => 
 
 import {
   saveFeedback, processNewFeedback, approveFeedback, declineFeedback, getFeedback, listFeedback, giftEmail,
-  ownerText, autoCardsOn, REVIEW_ACTOR, type GiftDeps,
+  ownerText, ownerEmail, autoCardsOn, REVIEW_ACTOR, type GiftDeps,
 } from '@lib/review-feedback'
 
 let n = 0
@@ -190,5 +190,11 @@ describe('records and words', () => {
     const f = await note({ rating: 1, name: 'Dana Planner', text: 'Broken glue gun.' })
     expect(ownerText({ ...f, giftStatus: 'held' }, 'https://ourhometownstudio.com/admin'))
       .toBe('1-star note from Dana Planner: Broken glue gun. Gift card: waiting for you. Details in your email and at ourhometownstudio.com/admin.')
+  })
+  it('a note sent without stars reads as a private note and still mentions the card', async () => {
+    const f = await note({ rating: 0, name: 'Dana Planner', text: 'Broken glue gun.' })
+    expect(ownerText({ ...f, giftStatus: 'held' }, 'https://ourhometownstudio.com/admin'))
+      .toBe('Private note from Dana Planner: Broken glue gun. Gift card: waiting for you. Details in your email and at ourhometownstudio.com/admin.')
+    expect(ownerEmail({ ...f, giftStatus: 'held' }, 'https://x/admin').summary).toBe('Private note')
   })
 })
