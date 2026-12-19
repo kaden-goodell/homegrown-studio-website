@@ -13,6 +13,17 @@ export interface GiftCardProvider {
   get(id: string): Promise<GiftCard | null>
   /** Card behind a Web Payments token (cnon:...). Null when the token is not a gift card. */
   fromNonce(nonce: string): Promise<GiftCard | null>
+  /**
+   * Selling a card (gift-card-sales.ts), step 1: a new DIGITAL card, not yet loaded (PENDING).
+   * The same key gives back the same card.
+   */
+  createDigital(params: { idempotencyKey: string }): Promise<GiftCard>
+  /**
+   * Step 2: ACTIVATE the card with a PAID order's GIFT_CARD line. The amount is the line's;
+   * Square records it as a gift card sale. Square refuses a second card on the same line
+   * ('line_used') and an unpaid order ('unpaid') — proven in the sandbox 2026-12-19.
+   */
+  activateFromOrder(params: { giftCardId: string; orderId: string; lineItemUid: string; idempotencyKey: string }): Promise<GiftCard | 'line_used' | 'unpaid'>
   /** Card by its 16-digit number. Null when unknown. */
   fromGan(gan: string): Promise<GiftCard | null>
 }

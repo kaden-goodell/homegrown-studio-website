@@ -23,6 +23,28 @@ export class MockGiftCardProvider implements GiftCardProvider {
     return this.store({ id: `mock-gc-${this.counter}`, gan: this.newGan(), balanceCents: amountCents, state: 'ACTIVE' })
   }
 
+  private soldLines = new Map<string, string>()
+
+  async createDigital({ idempotencyKey }: { idempotencyKey: string }): Promise<GiftCard> {
+    const id = `mock-gc-${idempotencyKey}`
+    return this.byId.get(id) ?? this.store({ id, gan: this.newGan(), balanceCents: 0, state: 'PENDING' })
+  }
+
+  /** The mock can't see orders: the amount rides on the line uid as `gift-card-<cents>`. */
+  async activateFromOrder({ giftCardId, orderId, lineItemUid }: { giftCardId: string; orderId: string; lineItemUid: string; idempotencyKey: string }): Promise<GiftCard | 'line_used' | 'unpaid'> {
+    const line = `${orderId}/${lineItemUid}`
+    const owner = this.soldLines.get(line)
+    if (owner && owner !== giftCardId) return 'line_used'
+    const card = this.byId.get(giftCardId)
+    if (!card) throw new Error('No such gift card')
+    if (!owner) {
+      this.soldLines.set(line, giftCardId)
+      card.balanceCents = Number(/(\d+)$/.exec(lineItemUid)?.[1] ?? 0)
+      card.state = 'ACTIVE'
+    }
+    return card
+  }
+
   async get(id: string): Promise<GiftCard | null> {
     return this.byId.get(id) ?? null
   }

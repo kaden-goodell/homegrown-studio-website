@@ -1,33 +1,139 @@
 /**
- * DRAFT customer copy for /gift-cards — Kaden approves before prod (no colons,
- * "Hometown Studio", plain and short).
+ * DRAFT customer copy for /gift-cards, its order steps, and the gift card
+ * email and text — Kaden approves before prod (no colons, "Hometown Studio",
+ * plain and short, "Merry Christmas" never "Happy Holidays").
  *
- * The cards are Square eGift Cards: Square's own page takes the payment and
- * emails the card, so a card bought here works at the register and in our
- * online checkout like any other Square gift card.
+ * Cards are sold on our site and are real Square gift cards (gift-card-sales.ts):
+ * they work at the register and in our online checkout. We send the email, not Square.
  */
-const SQUARE_GIFT = 'https://app.squareup.com/gift/MLHP5HQ83YDWH'
+export const GIFT_CARD_DESIGNS = ['cream', 'pink', 'brown', 'holiday'] as const
+export type GiftCardDesign = (typeof GIFT_CARD_DESIGNS)[number]
+
+export const giftCardRules = {
+  presetsCents: [2500, 5000, 7500, 10000],
+  minCents: 1000,
+  maxCents: 50000,
+  noteMax: 300,
+  /** How far ahead a send date can be. */
+  maxDaysAhead: 90,
+} as const
 
 export const giftCardContent = {
-  buyUrl: `${SQUARE_GIFT}/order`,
-  balanceUrl: `${SQUARE_GIFT}/check-balance`,
   pageEyebrow: 'Gift cards',
   pageTitle: 'Give them something to make',
   pageLead:
-    'A Hometown Studio gift card is good for parties, Craft Café crafts and anything at the studio. Pick any amount and we email it to them right away or on the day you choose.',
+    'A Hometown Studio gift card is good for parties, Craft Café crafts and anything at the studio. Pick any amount and we email or text it to them right away or on the day you choose.',
   buyButton: 'Buy a gift card',
   balanceButton: 'Check a balance',
   stepsTitle: 'How it works',
   steps: [
-    { title: 'Pick an amount', body: 'Choose a design, an amount and add a little note.' },
-    { title: 'We email it', body: 'It lands in their inbox now, or on a birthday or holiday you pick.' },
+    { title: 'Pick a card', body: 'Choose a design and an amount and add a little note.' },
+    { title: 'We send it', body: 'By email or text, now or on a birthday or Christmas morning.' },
     { title: 'They come make something', body: 'They show the card at the register or use it when booking a party online.' },
   ],
-  finePrint: 'Gift cards never expire. Questions? Call or text us at (256) 464-1710.',
+  finePrint: 'Questions? Call or text us at (256) 464-1710.',
   designsAlt: {
     cream: 'Cream gift card with the Hometown Studio logo and colorful confetti',
     pink: 'Pink gift card with the Hometown Studio logo',
     brown: 'Brown gift card with the Hometown Studio logo in cream',
     holiday: 'Green Merry Christmas gift card with the Hometown Studio logo',
+  } satisfies Record<GiftCardDesign, string>,
+
+  balance: {
+    title: 'Check a balance',
+    label: 'Gift card number',
+    button: 'Check',
+    checking: 'Checking…',
+    result: (amount: string) => `This card has ${amount} on it.`,
+    notFound: 'We couldn’t find that card. Check the number and try again.',
+    tooMany: 'Too many tries. Give it a minute.',
+  },
+
+  modal: {
+    title: 'Gift Card',
+    stepCard: 'Your card',
+    stepWho: 'Who it’s for',
+    stepPay: 'Payment',
+    designLabel: 'Pick a design',
+    amountLabel: 'Amount',
+    otherAmount: 'Other',
+    otherHint: (min: string, max: string) => `Any amount from ${min} to ${max}.`,
+    sendToLabel: 'How should we send it?',
+    sendEmail: 'Email it to them',
+    sendText: 'Text it to them',
+    sendMe: 'Send it to me',
+    sendMeHint: 'We email the card to you so you can print it or hand it over yourself.',
+    toNameLabel: 'Their name',
+    toEmailLabel: 'Their email',
+    toPhoneLabel: 'Their phone number',
+    noteLabel: 'Add a note (optional)',
+    notePlaceholder: 'Merry Christmas! Let’s go make something together.',
+    whenLabel: 'When should it arrive?',
+    whenNow: 'Right away',
+    whenLater: 'On a day I pick',
+    whenLaterHint: 'It arrives that morning around 8.',
+    fromLabel: 'Your details',
+    nameLabel: 'Your name',
+    emailLabel: 'Your email',
+    phoneLabel: 'Your phone',
+    itemsLine: (amount: string) => `${amount} gift card`,
+    noTax: 'No tax on gift cards.',
+    confirmedHeading: 'Your gift card is on its way',
+    confirmedNow: (to: string) => `We sent it to ${to}.`,
+    confirmedLater: (to: string, day: string) => `We’ll send it to ${to} on ${day}.`,
+    confirmedMe: 'We emailed it to you.',
+    leaveTitle: 'Leave without buying?',
+    leaveBody: 'Your gift card isn’t bought yet.',
+    keep: 'Keep going',
+    leave: 'Leave',
+    connectionLost: 'We lost the connection. Check your email for a receipt before trying again.',
+  },
+
+  /** The card itself, as the person getting it sees it (email and text). */
+  delivery: {
+    subject: (from: string) => `${from} sent you a Hometown Studio gift card 🎁`,
+    subjectToBuyer: 'Your Hometown Studio gift card',
+    preheader: (from: string, amount: string) => `${from} sent you ${amount} to come make something.`,
+    eyebrow: 'A gift for you',
+    headline: (from: string) => `${from} sent you something to make`,
+    headlineMe: 'Your gift card is ready',
+    hello: (to: string) => `Hi ${to},`,
+    sentYou: (amount: string) => `A ${amount} Hometown Studio gift card, good for parties, Craft Café crafts and anything at the studio.`,
+    forYou: (amount: string) => `Here is your ${amount} Hometown Studio gift card. Print it, forward it, or hand it over in person.`,
+    noteFrom: (from: string) => `— ${from}`,
+    numberLabel: 'Card number',
+    amountLabel: 'Gift card',
+    howTitle: 'How to use it',
+    how: [
+      { title: 'At the studio', body: 'Show this email or read the card number at the register.' },
+      { title: 'Online', body: 'Pay with it when you book a party.' },
+      { title: 'A little at a time', body: 'Whatever you don’t spend stays on the card.' },
+    ],
+    button: 'See what’s coming up',
+    balanceLink: 'Check your balance',
+    text: (from: string, amount: string, gan: string, note: string) =>
+      `${from} sent you a ${amount} Hometown Studio gift card!${note ? ` "${note}"` : ''} Card number ${gan}. Show it at the register or use it online at ourhometownstudio.com`,
+  },
+
+  /** The buyer's receipt. */
+  receipt: {
+    subject: 'Thank you for your Hometown Studio gift card',
+    eyebrow: 'Thank you',
+    headlineNow: (to: string) => `Your gift is on its way to ${to}`,
+    headlineLater: 'Your gift is all set',
+    headlineMe: 'Your gift card is ready',
+    hello: (name: string) => `Hi ${name},`,
+    thanks: (amount: string) => `Thank you for buying a ${amount} Hometown Studio gift card.`,
+    sentNow: (to: string) => `We sent it to ${to}.`,
+    sentLater: (to: string, day: string) => `We’ll send it to ${to} on the morning of ${day}.`,
+    sentMe: 'Your card is in a separate email so you can print it or forward it.',
+    rows: { card: 'Gift card', for: 'For', arrives: 'Arrives', order: 'Order', paid: 'Total paid' },
+    arrivesNow: 'Sent just now',
+    arrivesLater: (day: string) => `Morning of ${day}`,
+    noteLabel: 'Your note',
+    paid: (amount: string) => `Total paid ${amount}.`,
+    receipt: (url: string) => `Your receipt ${url}`,
+    receiptButton: 'View your receipt',
+    questions: (phone: string) => `Questions? Reply to this email or call ${phone}.`,
   },
 } as const

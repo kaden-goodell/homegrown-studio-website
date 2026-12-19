@@ -7,6 +7,10 @@ export interface LineItem {
   note?: string
   /** Tax this line with a Square catalog tax. `percent` is for the mock provider and our own price checks. */
   tax?: { catalogObjectId: string; percent: number }
+  /** 'GIFT_CARD': the line sells a gift card; Square takes no tax on it and a card is activated against it. */
+  itemType?: 'GIFT_CARD'
+  /** Our own line id, so a later call (gift card ACTIVATE) can name this line. */
+  uid?: string
 }
 
 export interface Discount {
