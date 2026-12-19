@@ -161,6 +161,16 @@ export function trackPickupCodeReissued(): void {
   capture('pickup_code_reissued')
 }
 
+/** The on-site gift card window, step by step: opened, card_done, who_done, paid (plus choices via trackBookingChoice). */
+export function trackGiftCardStep(step: string, extra?: Record<string, unknown>): void {
+  capture('gift_card_step', { step, ...(extra ?? {}) })
+}
+
+/** "Check a balance" on /gift-cards. Never the card number. */
+export function trackGiftCardBalance(result: 'found' | 'not_found' | 'rate_limited' | 'error'): void {
+  capture('gift_card_balance_check', { result })
+}
+
 /** A staff member successfully mints a gift card; recipient details are deliberately omitted. */
 export function trackGiftCardCreated(amount: number): void {
   capture('gift_card_created', { amount })

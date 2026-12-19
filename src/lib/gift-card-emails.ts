@@ -5,12 +5,17 @@ import { sendQuoText } from '@lib/quo'
 import { formatMoney } from '@lib/money'
 import { formatCalendarDay } from '@lib/studio-time'
 import { siteConfig } from '@config/site.config'
+import { createLogger } from '@lib/logger'
 import { giftCardContent } from '@config/gift-card-content'
 import { SITE_URL } from '@config/site-url'
 import type { GiftCardSale } from '@lib/gift-card-sales'
+import { giftCardFixUrl } from '@lib/gift-card-fix'
 
+const logger = createLogger('gift-card-emails')
 const D = giftCardContent.delivery
 const R = giftCardContent.receipt
+const FX = giftCardContent.fix
+const BN = giftCardContent.bounce
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const first = (name: string) => name.trim().split(/\s+/)[0] || 'there'
 /** "7783 3286 4440 0171" */
@@ -125,19 +130,36 @@ ${btn(`${home()}/calendar`, D.button)}${btnOutline(`${home()}/gift-cards#balance
   return { subject, text, html: shell(site, subject, toMe ? D.forYou(amount) : D.preheader(from, amount), rows) }
 }
 
-/** Send the card to the person it's for (or to the buyer for "send it to me"). False when the email didn't go. */
+/**
+ * Send the card to the person it's for (or to the buyer for "send it to me").
+ * "Email + text" sends both; it counts as sent when either one went (the other's failure is logged).
+ * False when nothing went; throws when the only way failed with an error.
+ */
 export async function sendGiftCard(sale: GiftCardSale, origin: string): Promise<boolean> {
   if (!sale.gan) throw new Error('No card number yet')
-  if (sale.recipient.via === 'text') {
-    await sendQuoText({ to: sale.recipient.phone!, content: D.text(first(sale.buyer.name), formatMoney(sale.amountCents), groupGan(sale.gan), sale.note) })
+  const v = sale.recipient.via
+  const text = async () => {
+    await sendQuoText({ to: sale.recipient.phone!, content: D.text(first(sale.buyer.name), formatMoney(sale.amountCents), groupGan(sale.gan!), sale.note) })
+    logger.info('gift card texted', { id: sale.id })
     return true
   }
-  const to = sale.recipient.via === 'me' ? sale.buyer.email : sale.recipient.email!
-  const { sent } = await sendEmail({ to, ...giftCardEmail(sale, origin), replyTo: siteConfig.email.fromAddress })
-  return sent
+  const email = async () => {
+    const to = v === 'me' ? sale.buyer.email : sale.recipient.email!
+    const { sent } = await sendEmail({ to, ...giftCardEmail(sale, origin), replyTo: siteConfig.email.fromAddress })
+    logger.info(sent ? 'gift card emailed' : 'gift card email not sent', { id: sale.id, toBuyer: v === 'me' })
+    return sent
+  }
+  if (v === 'text') return text()
+  if (v !== 'both') return email()
+  const [e, t] = await Promise.allSettled([email(), text()])
+  if (e.status === 'rejected') logger.error('gift card email failed (both)', { id: sale.id, error: String(e.reason) })
+  if (t.status === 'rejected') logger.error('gift card text failed (both)', { id: sale.id, error: String(t.reason) })
+  const any = (e.status === 'fulfilled' && e.value) || (t.status === 'fulfilled' && t.value)
+  if (!any && e.status === 'rejected') throw e.reason
+  return !!any
 }
 
-const dest = (s: GiftCardSale) => (s.recipient.via === 'text' ? `${s.recipient.name} by text` : `${s.recipient.name} at ${s.recipient.email}`)
+const dest = (s: GiftCardSale) => (s.recipient.via === 'text' ? `${s.recipient.name} by text` : s.recipient.via === 'both' ? `${s.recipient.name} at ${s.recipient.email} and by text` : `${s.recipient.name} at ${s.recipient.email}`)
 
 /** The buyer's receipt, in the same frame as the card. Never carries the card number (a "send it to me" card comes separately). */
 export function giftCardReceiptEmail(sale: GiftCardSale, origin: string): { subject: string; text: string; html: string } {
@@ -145,9 +167,11 @@ export function giftCardReceiptEmail(sale: GiftCardSale, origin: string): { subj
   const toMe = sale.recipient.via === 'me'
   const later = !toMe && !!sale.sendOn && !sale.sentAt
   const sentLine = toMe ? R.sentMe : later ? R.sentLater(dest(sale), formatCalendarDay(sale.sendOn!)) : R.sentNow(dest(sale))
+  const fixUrl = giftCardFixUrl(origin, sale.id)
   const text = [
     R.hello(first(sale.buyer.name)), R.thanks(amount), sentLine,
     sale.note ? `${R.noteLabel} "${sale.note}"` : '',
+    toMe ? '' : `${FX.link}: ${fixUrl}`,
     R.paid(amount), sale.receiptUrl ? R.receipt(sale.receiptUrl) : '', `${R.rows.order} ${sale.id}`,
     R.questions(siteConfig.contactPhone),
   ].filter(Boolean).join('\n\n')
@@ -170,6 +194,7 @@ ${row(R.rows.order, sale.id)}
 ${row(R.rows.paid, amount, true)}
 </table></td></tr></table>
 </td></tr>
+${toMe ? '' : `<tr><td class="px" align="center" style="padding:14px 34px 0"><a href="${esc(fixUrl)}" style="${SANS};font-size:14px;font-weight:600;color:${C.brown}">${esc(FX.link)}</a></td></tr>`}
 ${sale.note ? `<tr><td class="px" align="center" style="padding:22px 40px 0">
 <p style="margin:0;${SANS};font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${C.muted}">${esc(R.noteLabel)}</p>
 <p style="margin:8px 0 0;${SERIF};font-style:italic;font-weight:500;font-size:19px;line-height:1.5;color:${C.dark}">&ldquo;${esc(sale.note)}&rdquo;</p>
@@ -199,5 +224,37 @@ export async function sendGiftCardOwnerNotice(sale: GiftCardSale, problem?: stri
   // A problem is an alert: Kaden only (alerts never go to Catherine).
   const to_ = problem ? siteConfig.ownerEmails.filter((e) => e.startsWith('kaden@')) : siteConfig.ownerEmails
   const results = await Promise.all(to_.map((to) => sendEmail({ to, subject, text: lines.join('\n'), html: lines.map((l) => P(esc(l))).join('') })))
+  return { sent: results.some((r) => r.sent) }
+}
+
+/** To the buyer when the card email bounced: the card is safe, here's the fix-it link. */
+export function giftCardBounceEmail(sale: GiftCardSale, origin: string): { subject: string; text: string; html: string } {
+  const to = sale.bouncedTo ?? sale.recipient.email ?? ''
+  const name = first(sale.recipient.name)
+  const fixUrl = giftCardFixUrl(origin, sale.id)
+  const text = [R.hello(first(sale.buyer.name)), BN.lead(to, name), `${BN.button}: ${fixUrl}`, BN.help(siteConfig.contactPhone), `${R.rows.order} ${sale.id}`].join('\n\n')
+  const site = imageOrigin(origin)
+  const rows = `<tr><td class="px h1" align="center" style="padding:26px 40px 0">
+${eyebrow(BN.eyebrow)}
+${h1(BN.headline)}
+${lead(BN.lead(to, name))}
+</td></tr>
+${cardPicture(site, sale, '28px 90px 0')}
+<tr><td class="px" align="center" style="padding:30px 34px 0">${btn(fixUrl, BN.button)}</td></tr>
+<tr><td class="px" align="center" style="padding:22px 40px 40px">
+<p style="margin:0;${SANS};font-size:14px;line-height:1.6;color:${C.muted}">${esc(BN.help(siteConfig.contactPhone))}</p>
+</td></tr>`
+  return { subject: BN.subject, text, html: shell(site, BN.subject, BN.lead(to, name), rows) }
+}
+
+export function sendGiftCardBounceNotice(sale: GiftCardSale, origin: string) {
+  return sendEmail({ to: sale.buyer.email, ...giftCardBounceEmail(sale, origin), replyTo: siteConfig.email.fromAddress })
+}
+
+/** A quiet heads-up to Kaden (no ⚠️, never Catherine): a bounce caught, an address fixed. */
+export async function sendGiftCardOwnerUpdate(sale: GiftCardSale, what: string): Promise<{ sent: boolean }> {
+  const lines = [what, `${formatMoney(sale.amountCents)} from ${sale.buyer.name} (${sale.buyer.email}, ${sale.buyer.phone})`, `Now for ${dest(sale)}`, `Order ${sale.id}${sale.gan ? ` · card ending ${sale.gan.slice(-4)}` : ''}`]
+  const to = siteConfig.ownerEmails.filter((e) => e.startsWith('kaden@'))
+  const results = await Promise.all(to.map((t) => sendEmail({ to: t, subject: `Gift card ${sale.id}: ${what}`, text: lines.join('\n'), html: lines.map((l) => P(esc(l))).join('') })))
   return { sent: results.some((r) => r.sent) }
 }

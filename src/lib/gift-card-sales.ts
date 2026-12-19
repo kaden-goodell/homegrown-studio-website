@@ -18,7 +18,10 @@ import { GIFT_CARD_DESIGNS, giftCardRules, type GiftCardDesign } from '@config/g
 const logger = createLogger('gift-card-sales')
 const kv = () => makeKvStore('gift-card-sales', 'gift-card-sales')
 
-export type SendVia = 'email' | 'text' | 'me'
+/** 'both' = email AND text (Kaden 19 Dec 2026). */
+export type SendVia = 'email' | 'text' | 'both' | 'me'
+export const viaEmails = (v: SendVia) => v === 'email' || v === 'both'
+export const viaTexts = (v: SendVia) => v === 'text' || v === 'both'
 export type SaleStatus =
   /** Paid; the card isn't made or loaded yet (a retry or the daily job finishes it). */
   | 'needs_card'
@@ -47,13 +50,18 @@ export interface GiftCardSale {
   status: SaleStatus
   sentAt: string | null
   sendError?: string
+  /** The card email bounced from this address (seen in the sending inbox); cleared when the buyer fixes it. */
+  bouncedTo?: string
+  bouncedAt?: string
+  /** How many times the buyer has changed who it goes to (capped). */
+  fixes?: number
   /** Made with payments bypassed (dev / preview): no Square card behind it. */
   simulated?: true
 }
 
 const REF_RE = /^G-[A-Z0-9]{6}$/
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/
 
 export const isDraftId = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v)
@@ -102,14 +110,14 @@ export function readSaleInput(body: any, now = new Date()): SaleInput | string {
   if (!buyer.name) return 'Add your name.'
   if (!EMAIL_RE.test(buyer.email)) return 'Check your email address.'
   if (!isPhone(buyer.phone)) return 'Check your phone number.'
-  const via: SendVia | undefined = (['email', 'text', 'me'] as const).find((v) => v === body?.recipient?.via)
+  const via: SendVia | undefined = (['email', 'text', 'both', 'me'] as const).find((v) => v === body?.recipient?.via)
   if (!via) return 'Choose how to send it.'
   const toName = str(body?.recipient?.name, 120)
   if (via !== 'me' && !toName) return 'Add their name.'
-  const toEmail = via === 'email' ? str(body?.recipient?.email, 200).toLowerCase() : null
-  const toPhone = via === 'text' ? digits(str(body?.recipient?.phone, 40)) : null
-  if (via === 'email' && !EMAIL_RE.test(toEmail!)) return 'Check their email address.'
-  if (via === 'text' && !isPhone(toPhone!)) return 'Check their phone number.'
+  const toEmail = viaEmails(via) ? str(body?.recipient?.email, 200).toLowerCase() : null
+  const toPhone = viaTexts(via) ? digits(str(body?.recipient?.phone, 40)) : null
+  if (viaEmails(via) && !EMAIL_RE.test(toEmail!)) return 'Check their email address.'
+  if (viaTexts(via) && !isPhone(toPhone!)) return 'Check their phone number.'
   const note = str(body?.note, giftCardRules.noteMax)
   let sendOn: string | null = null
   if (via !== 'me' && body?.sendOn) {

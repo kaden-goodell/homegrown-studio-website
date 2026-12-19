@@ -37,10 +37,11 @@ const handle: APIRoute = async ({ request, clientAddress }) => {
   if (!body) return fail(400, 'Invalid request.')
   if (!isDraftId(body.draftId) || !isAttemptId(body.attemptId)) return fail(400, 'Your order expired. Close it and start again.')
   const input = readSaleInput(body)
-  if (typeof input === 'string') return fail(400, input)
+  if (typeof input === 'string') { logger.warn('gift card refused', { reason: input }); return fail(400, input) }
 
   const existing = await saleForDraft(body.draftId)
-  if (existing) return done(existing)
+  if (existing) { logger.info('gift card already bought for this draft: answered done, not charged again', { id: existing.id }); return done(existing) }
+  logger.info('gift card purchase started', { amountCents: input.amountCents, design: input.design, via: input.recipient.via, later: !!input.sendOn, hasNote: !!input.note })
 
   const origin = new URL(request.url).origin
   const id = newReference()
@@ -81,6 +82,7 @@ const handle: APIRoute = async ({ request, clientAddress }) => {
         attribution: cleanAttribution(body.attribution), posthogId: body.posthogId, extra: { product: 'gift-card', via: input.recipient.via, scheduled: !!input.sendOn },
       }).catch(() => undefined),
     ])
+    logger.info('gift card purchase finished', { id: sale.id, status: sale.status, sent: !!sale.sentAt, sendError: sale.sendError ?? null, simulated: !!simulated })
     return done(sale)
   }
 
@@ -130,12 +132,13 @@ const handle: APIRoute = async ({ request, clientAddress }) => {
     } catch (err) {
       if (chargeOutcomeOf(err) === 'not_charged') {
         await clearPending(body.draftId)
+        logger.warn('gift card charge refused', { orderId: order.id, error: msg(err) })
         return fail(402, 'Your card was not charged. Check the details or try another card.')
       }
       logger.error('gift card payment outcome unknown', { draftId: body.draftId, orderId: order.id, error: msg(err) })
       return fail(502, `We are not sure your payment went through. Check your email for a receipt before trying again, or call ${siteConfig.contactPhone}.`, 'unknown_outcome')
     }
-    if (payment.status === 'failed') { await cancel(); await clearPending(body.draftId); return fail(402, 'Your card was declined. Nothing was charged. Try another card.') }
+    if (payment.status === 'failed') { logger.warn('gift card card declined', { orderId: order.id }); await cancel(); await clearPending(body.draftId); return fail(402, 'Your card was declined. Nothing was charged. Try another card.') }
   }
   return complete(order.id, payment)
 }

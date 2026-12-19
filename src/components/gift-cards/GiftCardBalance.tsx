@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { giftCardContent } from '@config/gift-card-content'
 import { inputStyle } from '@components/shop/shop-checkout'
 import { formatMoney } from '@lib/money'
+import { trackGiftCardBalance } from '@lib/analytics'
 
 const B = giftCardContent.balance
 
@@ -19,9 +20,9 @@ export default function GiftCardBalance() {
     try {
       const res = await fetch('/api/gift-cards/balance.json', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gan: digits }) })
       const body = await res.json().catch(() => ({}))
-      if (res.ok) setAnswer({ ok: true, text: B.result(formatMoney(body.data.balanceCents)) })
-      else setAnswer({ ok: false, text: res.status === 429 ? B.tooMany : B.notFound })
-    } catch { setAnswer({ ok: false, text: B.notFound }) } finally { setBusy(false) }
+      if (res.ok) { setAnswer({ ok: true, text: B.result(formatMoney(body.data.balanceCents)) }); trackGiftCardBalance('found') }
+      else { setAnswer({ ok: false, text: res.status === 429 ? B.tooMany : B.notFound }); trackGiftCardBalance(res.status === 429 ? 'rate_limited' : 'not_found') }
+    } catch { setAnswer({ ok: false, text: B.notFound }); trackGiftCardBalance('error') } finally { setBusy(false) }
   }
   return (
     <form onSubmit={check} style={{ display: 'grid', gap: '0.6rem' }}>

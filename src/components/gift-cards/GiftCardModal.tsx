@@ -15,11 +15,11 @@ import { formatCalendarDay } from '@lib/studio-time'
 import { newAttemptId } from '@lib/checkout-attempt'
 import { readAttribution } from '@lib/attribution'
 import { isForeignFailure, reportBookingTrouble } from '@lib/booking-trouble'
-import { posthogId, trackBeginCheckout, trackPaymentCompleted, trackPaymentFailed, type AnalyticsItem } from '@lib/analytics'
+import { posthogId, identifyBooker, trackAddPaymentInfo, trackBeginCheckout, trackBookingAbandoned, trackBookingChoice, trackBookingProblem, trackGiftCardStep, trackPaymentCompleted, trackPaymentFailed, trackViewItem, type AnalyticsItem } from '@lib/analytics'
 
 const C = giftCardContent.modal
 type Step = 'card' | 'who' | 'pay'
-type Via = 'email' | 'text' | 'me'
+type Via = 'email' | 'text' | 'both' | 'me'
 const STEP_NAMES: Record<Step, string> = { card: C.stepCard, who: C.stepWho, pay: C.stepPay }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const phoneOk = (p: string) => /^1?\d{10}$/.test(p.replace(/\D/g, ''))
@@ -64,20 +64,32 @@ export default function GiftCardModal({ onClose, initialDesign = 'cream' }: { on
   const otherCents = Math.round(Number(other) * 100)
   const usingOther = !giftCardRules.presetsCents.includes(amountCents as any) || other !== ''
   const amountOk = amountCents >= giftCardRules.minCents && amountCents <= giftCardRules.maxCents && amountCents % 100 === 0
-  const whoOk = via === 'me' || (!!toName.trim() && (via === 'email' ? EMAIL_RE.test(toEmail.trim()) : phoneOk(toPhone)) && (!later || (sendOn >= range.min && sendOn <= range.max)))
+  const wantsEmail = via === 'email' || via === 'both'
+  const wantsText = via === 'text' || via === 'both'
+  const whoOk = via === 'me' || (!!toName.trim() && (!wantsEmail || EMAIL_RE.test(toEmail.trim())) && (!wantsText || phoneOk(toPhone)) && (!later || (sendOn >= range.min && sendOn <= range.max)))
   const buyerOk = !!buyer.name.trim() && EMAIL_RE.test(buyer.email.trim()) && phoneOk(buyer.phone)
   // Anything that changes the order is a new attempt — unless an earlier charge's outcome is still unknown.
   useEffect(() => { if (!unknownOutcome) setAttemptId(newAttemptId()) }, [amountCents, design, via, toEmail, toPhone, sendOn, later]) // eslint-disable-line react-hooks/exhaustive-deps
   const go = (next: Step) => { setError(null); setStep(next) }
+
+  // Analytics: every step and choice goes to PostHog + GA4; view / checkout / payment / purchase also to Meta.
+  const firstRender = useRef(true)
+  useEffect(() => { trackViewItem(item(amountCents)); trackGiftCardStep('opened', { design: initialDesign }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!firstRender.current) trackBookingChoice('shop', 'gift_card_design', design) }, [design])
+  useEffect(() => { if (!firstRender.current) trackBookingChoice('shop', 'gift_card_via', via) }, [via])
+  useEffect(() => { if (!firstRender.current) trackBookingChoice('shop', 'gift_card_when', later ? 'later' : 'now') }, [later])
+  useEffect(() => { firstRender.current = false }, [])
+  const leave = () => { trackBookingAbandoned('shop', step, { product: 'gift-card', amount: amountCents / 100, via }); onClose() }
 
   async function pay(e?: React.FormEvent, walletToken?: string) {
     e?.preventDefault()
     if (processing) return
     if (!buyerOk) { setError('Add your name, email and phone.'); return }
     setProcessing(true); setError(null)
+    trackAddPaymentInfo('shop', amountCents / 100, walletToken ? 'wallet' : 'card')
     let token: string
     try { token = walletToken ?? (await payRef.current!.tokenize()).token } catch {
-      setError('Check your card details and try again.'); setProcessing(false); return
+      setError('Check your card details and try again.'); setProcessing(false); trackBookingProblem('shop', 'gift_card_card_details'); return
     }
     try {
       const res = await fetch('/api/gift-cards/buy.json', {
@@ -93,27 +105,31 @@ export default function GiftCardModal({ onClose, initialDesign = 'cream' }: { on
         if (isForeignFailure(res.status, body)) reportBookingTrouble('shop', 'booking_bad_answer', `HTTP ${res.status}`)
         setError(body?.detail ?? 'Something went wrong. Try again.')
         trackPaymentFailed(body?.code ?? `http_${res.status}`)
+        trackBookingProblem('shop', `gift_card_${body?.code ?? `http_${res.status}`}`, body?.detail)
         if (body?.code === 'unknown_outcome') { setUnknownOutcome(true); return } // keep the attempt id
         setUnknownOutcome(false); setAttemptId(newAttemptId())
         return
       }
       setUnknownOutcome(false)
+      identifyBooker(buyer.email, buyer.name.split(/\s+/)[0] ?? '', buyer.name.split(/\s+/).slice(1).join(' '))
+      trackGiftCardStep('paid', { design, amount: amountCents / 100, via, later: !!body.data.sendOn, delayed: !!body.data.delayed })
       trackPaymentCompleted(amountCents / 100, { kind: 'shop', transactionId: body.data.reference, items: [item(amountCents)], extra: { product: 'gift-card', via } })
       setDone({ reference: body.data.reference, sendOn: body.data.sendOn ?? null, delayed: !!body.data.delayed })
     } catch (err) {
       reportBookingTrouble('shop', 'booking_network', err)
+      trackBookingProblem('shop', 'gift_card_network')
       setUnknownOutcome(true); setError(C.connectionLost)
     } finally { setProcessing(false) }
   }
 
   const amountLabel = formatMoney(amountCents)
-  const toLine = via === 'text' ? `${toName} by text` : `${toName} at ${toEmail}`
+  const toLine = via === 'text' ? `${toName} by text` : via === 'both' ? `${toName} at ${toEmail} and by text` : `${toName} at ${toEmail}`
   const footer = done ? (
     <button type="button" className="btn btn-primary" onClick={onClose}>Done</button>
   ) : step === 'card' ? (
-    <button type="button" className="btn btn-primary" disabled={!amountOk} onClick={() => go('who')}>Continue</button>
+    <button type="button" className="btn btn-primary" disabled={!amountOk} onClick={() => { trackGiftCardStep('card_done', { design, amount: amountCents / 100, other_amount: usingOther }); go('who') }}>Continue</button>
   ) : step === 'who' ? (
-    <button type="button" className="btn btn-primary" disabled={!whoOk} onClick={() => { trackBeginCheckout('shop', amountCents / 100, [item(amountCents)], { product: 'gift-card' }); go('pay') }}>Continue</button>
+    <button type="button" className="btn btn-primary" disabled={!whoOk} onClick={() => { trackGiftCardStep('who_done', { via, later, has_note: !!note.trim() }); trackBeginCheckout('shop', amountCents / 100, [item(amountCents)], { product: 'gift-card' }); go('pay') }}>Continue</button>
   ) : (
     <button type="submit" form="gift-card-pay" className="btn btn-primary" disabled={processing || !paymentReady || !buyerOk}>{processing ? 'Processing…' : `Pay ${amountLabel}`}</button>
   )
@@ -130,7 +146,7 @@ export default function GiftCardModal({ onClose, initialDesign = 'cream' }: { on
       summary={done ? undefined : <p style={{ margin: 0 }}>{C.itemsLine(amountLabel)}</p>}
       onBack={!done && step !== 'card' && !processing && !unknownOutcome ? () => go(step === 'pay' ? 'who' : 'card') : undefined}
       footer={footer}
-      leavePrompt={askToLeave && !done ? { title: C.leaveTitle, body: C.leaveBody, keepLabel: C.keep, leaveLabel: C.leave, onKeep: () => setAskToLeave(false), onLeave: onClose } : null}
+      leavePrompt={askToLeave && !done ? { title: C.leaveTitle, body: C.leaveBody, keepLabel: C.keep, leaveLabel: C.leave, onKeep: () => setAskToLeave(false), onLeave: leave } : null}
     >
       {error && <p role="alert" style={{ color: '#9a3412', margin: '0 0 0.75rem' }}>{error}</p>}
       {done ? (
@@ -172,7 +188,7 @@ export default function GiftCardModal({ onClose, initialDesign = 'cream' }: { on
         <div style={{ display: 'grid', gap: '1rem' }}>
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '0.5rem' }}>
             <legend style={{ fontWeight: 600, marginBottom: '0.5rem' }}>{C.sendToLabel}</legend>
-            {([['email', C.sendEmail], ['text', C.sendText], ['me', C.sendMe]] as const).map(([v, t]) => (
+            {([['email', C.sendEmail], ['text', C.sendText], ['both', C.sendBoth], ['me', C.sendMe]] as const).map(([v, t]) => (
               <label key={v} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
                 <input type="radio" name="gc-via" checked={via === v} onChange={() => setVia(v)} />
                 <span><strong>{t}</strong>{v === 'me' && <><br /><small>{C.sendMeHint}</small></>}</span>
@@ -180,8 +196,8 @@ export default function GiftCardModal({ onClose, initialDesign = 'cream' }: { on
             ))}
           </fieldset>
           {via !== 'me' && <label style={label}>{C.toNameLabel}<input style={inputStyle} value={toName} onChange={(e) => setToName(e.target.value)} /></label>}
-          {via === 'email' && <label style={label}>{C.toEmailLabel}<input style={inputStyle} type="email" value={toEmail} onChange={(e) => setToEmail(e.target.value)} /></label>}
-          {via === 'text' && <label style={label}>{C.toPhoneLabel}<input style={inputStyle} type="tel" value={toPhone} onChange={(e) => setToPhone(e.target.value)} /></label>}
+          {wantsEmail && <label style={label}>{C.toEmailLabel}<input style={inputStyle} type="email" value={toEmail} onChange={(e) => setToEmail(e.target.value)} /></label>}
+          {wantsText && <label style={label}>{C.toPhoneLabel}<input style={inputStyle} type="tel" value={toPhone} onChange={(e) => setToPhone(e.target.value)} /></label>}
           <label style={label}>{C.noteLabel}<textarea style={{ ...inputStyle, minHeight: 80, fontFamily: 'inherit' }} maxLength={giftCardRules.noteMax} placeholder={C.notePlaceholder} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           {via !== 'me' && (
             <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '0.5rem' }}>

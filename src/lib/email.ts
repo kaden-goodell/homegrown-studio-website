@@ -32,6 +32,9 @@ async function creds(): Promise<{ user: string; pass: string } | null> {
   return p ? { user, pass: p } : null
 }
 
+/** The Gmail login the site sends with; the bounce check reads that inbox with it. Null when not set. */
+export const gmailLogin = creds
+
 /** The sending Google account (GMAIL_USER), '' when not set. Not a secret. */
 export function gmailUser(): string {
   return envCreds().user
