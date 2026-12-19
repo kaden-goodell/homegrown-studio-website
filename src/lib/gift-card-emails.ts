@@ -64,7 +64,7 @@ ${rows}
 <tr><td align="center" style="background:${C.dark};padding:30px 24px 28px">
 <img src="${esc(site)}/images/email/logo-vines-white.png" width="92" alt="Hometown Studio" style="display:block;width:92px;height:auto;border:0;margin:0 auto 14px">
 <p style="margin:0;${SANS};font-size:13px;line-height:1.7;color:${C.onDarkMuted}">${esc(`${siteConfig.address.street}, ${siteConfig.address.city}, ${siteConfig.address.state}`)}<br>${esc(siteConfig.contactPhone)}</p>
-<p style="margin:10px 0 0;${SANS};font-size:13px;color:${C.onDarkMuted}"><a href="${esc(home())}" style="color:${C.onDark};text-decoration:none;font-weight:600">ourhometownstudio.com</a> &nbsp;·&nbsp; <a href="https://www.instagram.com/hometown_creativestudio" style="color:${C.onDark};text-decoration:none">Instagram</a> &nbsp;·&nbsp; <a href="https://www.facebook.com/hometowncreativestudio" style="color:${C.onDark};text-decoration:none">Facebook</a></p>
+<p style="margin:10px 0 0;${SANS};font-size:13px;color:${C.onDarkMuted}"><a href="${esc(home())}" style="color:${C.onDark};text-decoration:none;font-weight:600">ourhometownstudio.com</a></p>
 </td></tr>
 </table></td></tr></table></body></html>`
 }
