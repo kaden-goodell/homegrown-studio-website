@@ -91,7 +91,7 @@ export const giftCardContent = {
 
   /** The card itself, as the person getting it sees it (email and text). */
   delivery: {
-    subject: (from: string) => `${from} sent you a Hometown Studio gift card 🎁`,
+    subject: (from: string) => `${from} sent you a Hometown Studio gift card`,
     subjectToBuyer: 'Your Hometown Studio gift card',
     preheader: (from: string, amount: string) => `${from} sent you ${amount} to come make something.`,
     eyebrow: 'A gift for you',
