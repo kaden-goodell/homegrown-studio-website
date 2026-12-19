@@ -8,7 +8,7 @@ export const shopContent = {
   pageLead: 'Made by us at the studio, from your photos.',
   giftCards: {
     title: 'Gift Cards',
-    blurb: 'Any amount, emailed right away or on the day you choose. Good for parties, Craft Café crafts and anything at the studio.',
+    blurb: 'Any amount, emailed or texted right away or on the day you choose. Good for parties, Craft Café crafts and anything at the studio.',
     button: 'See gift cards',
   },
   magnets: {

@@ -173,6 +173,8 @@ export class SquarePaymentProvider implements PaymentProvider {
         base.name = item.name
       }
       if (item.note) base.note = item.note.slice(0, 500)
+      if (item.itemType) base.itemType = item.itemType
+      if (item.uid) base.uid = item.uid
       if (item.tax) base.appliedTaxes = [{ taxUid: `tax-${item.tax.catalogObjectId}` }]
       return base
     })

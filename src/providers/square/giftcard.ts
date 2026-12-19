@@ -77,6 +77,29 @@ export class SquareGiftCardProvider implements GiftCardProvider {
     return toCard(after.giftCard)
   }
 
+  async createDigital({ idempotencyKey }: { idempotencyKey: string }): Promise<GiftCard> {
+    const created = await this.client.giftCards.create({ idempotencyKey, locationId: this.locationId, giftCard: { type: 'DIGITAL' } })
+    if (!created.giftCard?.id) throw new Error('Square returned no gift card id')
+    return toCard(created.giftCard)
+  }
+
+  async activateFromOrder({ giftCardId, orderId, lineItemUid, idempotencyKey }: { giftCardId: string; orderId: string; lineItemUid: string; idempotencyKey: string }): Promise<GiftCard | 'line_used' | 'unpaid'> {
+    try {
+      await this.client.giftCards.activities.create({
+        idempotencyKey,
+        giftCardActivity: { type: 'ACTIVATE', locationId: this.locationId, giftCardId, activateActivityDetails: { orderId, lineItemUid } },
+      })
+    } catch (e: any) {
+      const detail = (e?.errors ?? e?.body?.errors ?? []).map((x: any) => String(x.detail ?? '')).join(' ')
+      if (/already used to LOAD or ACTIVATE/i.test(detail)) return 'line_used'
+      if (/must be paid/i.test(detail)) return 'unpaid'
+      throw e
+    }
+    const after = await this.client.giftCards.get({ id: giftCardId })
+    logger.info('Gift card sold', { id: giftCardId, orderId })
+    return toCard(after.giftCard)
+  }
+
   async get(id: string): Promise<GiftCard | null> {
     return this.lookup((gc) => gc.get({ id }))
   }

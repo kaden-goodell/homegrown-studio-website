@@ -3,6 +3,8 @@ export const prerender = true
 
 import Layout from '@layouts/Layout.astro'
 import { giftCardContent as c } from '@config/gift-card-content'
+import GiftCardBuyButton from '@components/gift-cards/GiftCardBuyButton'
+import GiftCardBalance from '@components/gift-cards/GiftCardBalance'
 
 // Fanned stack, back to front. The front card is the everyday cream one.
 const designs = ['holiday', 'brown', 'pink', 'cream'] as const
@@ -20,14 +22,17 @@ const stepTones = ['var(--craft-pink-ink)', 'var(--craft-marigold-ink)', 'var(--
         <h1 class="text-4xl sm:text-5xl font-heading font-bold" style="color: var(--color-dark);">{c.pageTitle}</h1>
         <p class="text-base sm:text-lg mt-4" style="color: var(--color-text);">{c.pageLead}</p>
         <div class="gc-actions">
-          <a href={c.buyUrl} class="btn btn-primary btn-lg" data-gift-card="buy">{c.buyButton}</a>
-          <a href={c.balanceUrl} class="btn btn-secondary btn-lg" data-gift-card="balance">{c.balanceButton}</a>
+          <GiftCardBuyButton client:load />
+          <a href="#balance" class="btn btn-secondary btn-lg">{c.balanceButton}</a>
         </div>
       </div>
 
-      <a href={c.buyUrl} class="gc-fan fade-in" aria-label={c.buyButton} data-gift-card="buy">
+      <div class="gc-fan fade-in">
         {designs.map((d, i) => (
           <img
+            data-gift-card-open={d}
+            role="button"
+            tabindex="0"
             src={`/images/gift-cards/${d}.jpg`}
             alt={c.designsAlt[d]}
             width="1280"
@@ -36,7 +41,7 @@ const stepTones = ['var(--craft-pink-ink)', 'var(--craft-marigold-ink)', 'var(--
             loading={i === designs.length - 1 ? 'eager' : 'lazy'}
           />
         ))}
-      </a>
+      </div>
     </div>
 
     <div class="mt-16">
@@ -50,8 +55,13 @@ const stepTones = ['var(--craft-pink-ink)', 'var(--craft-marigold-ink)', 'var(--
           </li>
         ))}
       </ol>
-      <p class="text-sm mt-8 md:text-center" style="color: var(--color-muted);">{c.finePrint}</p>
     </div>
+
+    <div id="balance" class="glass rounded-2xl p-6 sm:p-8 mt-12 max-w-xl mx-auto" style="scroll-margin-top: 6rem;">
+      <h2 class="text-2xl font-heading font-bold mb-4" style="color: var(--color-dark);">{c.balance.title}</h2>
+      <GiftCardBalance client:visible />
+    </div>
+    <p class="text-sm mt-8 md:text-center" style="color: var(--color-muted);">{c.finePrint}</p>
   </section>
 </Layout>
 
@@ -81,6 +91,7 @@ const stepTones = ['var(--craft-pink-ink)', 'var(--craft-marigold-ink)', 'var(--
     margin: 0 auto;
   }
   .gc-card {
+    cursor: pointer;
     position: absolute;
     left: 8%;
     top: 18%;
