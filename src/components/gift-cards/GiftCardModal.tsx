@@ -198,7 +198,12 @@ export default function GiftCardModal({ onClose, initialDesign = 'cream' }: { on
           )}
         </div>
       ) : (
-        <form id="gift-card-pay" onSubmit={pay} style={{ display: 'grid', gap: '0.8rem' }}>
+        <form id="gift-card-pay" onSubmit={pay} aria-busy={processing} style={{ display: 'grid', gap: '0.8rem' }}>
+          {processing && (
+            <div role="status" style={{ padding: '0.85rem 1rem', borderRadius: 12, background: 'var(--craft-marigold-soft)', color: 'var(--craft-marigold-ink)', fontWeight: 600 }}>
+              {C.paying}
+            </div>
+          )}
           <strong>{C.fromLabel}</strong>
           <label style={label}>{C.nameLabel}<input style={inputStyle} value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} autoComplete="name" /></label>
           <label style={label}>{C.emailLabel}<input style={inputStyle} type="email" value={buyer.email} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} autoComplete="email" /></label>

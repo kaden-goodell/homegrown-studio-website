@@ -70,16 +70,17 @@ const handle: APIRoute = async ({ request, clientAddress }) => {
       // The money and the sale are safe: say so plainly, not as an error.
       return json(200, { data: { reference: sale.id, amountCents: sale.amountCents, receiptUrl: sale.receiptUrl, sendOn: null, sent: false, delayed: true } })
     }
-    await sendGiftCardReceipt(sale, origin).catch(() => undefined)
-    await sendGiftCardOwnerNotice(sale, sale.sendError ? `Card loaded but sending it failed (${sale.sendError}). Send it by hand.` : undefined).catch(() => undefined)
-    if (!simulated) {
-      await reportBooking({
+    // The receipt, the owners' note and the sale report go out together, so the buyer isn't left waiting on each in turn.
+    await Promise.all([
+      sendGiftCardReceipt(sale, origin).catch(() => undefined),
+      sendGiftCardOwnerNotice(sale, sale.sendError ? `Card loaded but sending it failed (${sale.sendError}). Send it by hand.` : undefined).catch(() => undefined),
+      simulated ? undefined : reportBooking({
         requestUrl: request.url, kind: 'shop', bookingId: id, amountCents: input.amountCents, email: input.buyer.email,
         firstName: input.buyer.name.split(/\s+/)[0], lastName: input.buyer.name.split(/\s+/).slice(1).join(' '),
         items: [{ item_id: 'gift-card', item_name: ITEM_NAME, item_category: 'gift-card', price: input.amountCents / 100, quantity: 1 }],
         attribution: cleanAttribution(body.attribution), posthogId: body.posthogId, extra: { product: 'gift-card', via: input.recipient.via, scheduled: !!input.sendOn },
-      }).catch(() => undefined)
-    }
+      }).catch(() => undefined),
+    ])
     return done(sale)
   }
 
