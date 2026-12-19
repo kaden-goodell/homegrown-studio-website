@@ -80,10 +80,14 @@ const stepTones = ['var(--craft-pink-ink)', 'var(--craft-marigold-ink)', 'var(--
     gap: 0.75rem;
     margin-top: 1.75rem;
   }
-  /* Phones: two full-width buttons, one under the other, labels centered. */
-  @media (max-width: 639px) {
-    .gc-actions { display: grid; grid-template-columns: 1fr; }
+  /* Whenever the cards sit below the text (under 900px), the buttons fill the width:
+     two equal halves on a tablet, one under the other on a phone. Labels centered. */
+  @media (max-width: 899px) {
+    .gc-actions { display: grid; grid-template-columns: 1fr 1fr; }
     .gc-actions :global(.btn) { width: 100%; justify-content: center; text-align: center; }
+  }
+  @media (max-width: 639px) {
+    .gc-actions { grid-template-columns: 1fr; }
   }
 
   /* Four card designs fanned like a hand of cards; they spread a little on hover. */
