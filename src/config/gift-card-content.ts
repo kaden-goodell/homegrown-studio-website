@@ -28,6 +28,6 @@ export const giftCardContent = {
     cream: 'Cream gift card with the Hometown Studio logo and colorful confetti',
     pink: 'Pink gift card with the Hometown Studio logo',
     brown: 'Brown gift card with the Hometown Studio logo in cream',
-    holiday: 'Green Happy Holidays gift card with the Hometown Studio logo',
+    holiday: 'Green Merry Christmas gift card with the Hometown Studio logo',
   },
 } as const
