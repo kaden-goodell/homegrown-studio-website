@@ -53,9 +53,9 @@ function shell(site: string, title: string, preheader: string, rows: string): st
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>:root{color-scheme:light only}@media (max-width:520px){.px{padding-left:22px!important;padding-right:22px!important}.h1 h1{font-size:28px!important}.stack{display:block!important;width:100%!important;border-right:0!important}.stack-gap{padding-top:10px!important}.gan{font-size:19px!important}}</style>
 </head>
-<body style="margin:0;padding:0;background:${C.sand}">
+<body style="margin:0;padding:0;background:#ffffff">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${esc(preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.sand}"><tr><td align="center" style="padding:28px 10px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff"><tr><td align="center" style="padding:16px 8px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${C.paper};border:1px solid ${C.line};border-radius:24px;overflow:hidden">
 <tr><td align="center" style="padding:30px 20px 4px">
 <a href="${esc(home())}"><img src="${esc(site)}/images/email/logo-vines-dark.png" width="128" alt="Hometown Studio" style="display:block;width:128px;height:auto;border:0"></a>
