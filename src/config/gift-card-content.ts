@@ -50,6 +50,7 @@ export const giftCardContent = {
   },
 
   modal: {
+    paying: 'Paying… this can take a few seconds. Please don’t close this or press Pay again.',
     title: 'Gift Card',
     stepCard: 'Your card',
     stepWho: 'Who it’s for',
