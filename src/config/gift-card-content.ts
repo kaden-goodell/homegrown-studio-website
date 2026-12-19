@@ -62,6 +62,7 @@ export const giftCardContent = {
     sendToLabel: 'How should we send it?',
     sendEmail: 'Email it to them',
     sendText: 'Text it to them',
+    sendBoth: 'Email and text it to them',
     sendMe: 'Send it to me',
     sendMeHint: 'We email the card to you so you can print it or hand it over yourself.',
     toNameLabel: 'Their name',
@@ -117,6 +118,36 @@ export const giftCardContent = {
   },
 
   /** The buyer's receipt. */
+  /** The "Wrong address? Fix it" page, linked from the buyer's receipt and from a bounce email. */
+  fix: {
+    title: 'Who should get this gift card?',
+    lead: (amount: string) => `Change where your ${amount} gift card goes. If it was already sent, we send it again to the new address.`,
+    bounced: (to: string) => `We couldn’t deliver it to ${to}. That address may have a typo.`,
+    now: (to: string) => `Right now it goes to ${to}.`,
+    viaEmail: 'Email it',
+    viaText: 'Text it',
+    viaBoth: 'Email + text',
+    nameLabel: 'Their name',
+    emailLabel: 'Their email',
+    phoneLabel: 'Their mobile number',
+    save: 'Save and send',
+    saveLater: 'Save',
+    sentTo: (to: string) => `Done! We sent it to ${to}.`,
+    willSend: (to: string, day: string) => `Done! We’ll send it to ${to} on the morning of ${day}.`,
+    expired: 'This link has expired. Call or text us at (256) 464-1710 and we’ll fix it.',
+    tooMany: 'This card has been changed a few times already. Call or text us at (256) 464-1710 and we’ll fix it.',
+    notForMe: 'This card was sent to you. Call or text us at (256) 464-1710 if something’s wrong.',
+    link: 'Wrong address? Fix it',
+  },
+  /** Sent to the buyer when the card email bounced. */
+  bounce: {
+    subject: 'Your gift card couldn’t be delivered',
+    eyebrow: 'Quick fix needed',
+    headline: 'We couldn’t deliver your gift card',
+    lead: (to: string, name: string) => `The email to ${to} bounced, so ${name} hasn’t gotten the card yet. The card is safe and still has its full amount.`,
+    button: 'Fix the address',
+    help: (phone: string) => `Or call or text us at ${phone} and we’ll sort it out.`,
+  },
   receipt: {
     subject: 'Thank you for your Hometown Studio gift card',
     eyebrow: 'Thank you',

@@ -17,7 +17,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   if (!/^\d{16}$/.test(gan)) return json(404, { error: 'not_found' })
   try {
     const card = await providers.giftcard.fromGan(gan)
-    if (!card || card.state !== 'ACTIVE') return json(404, { error: 'not_found' })
+    if (!card || card.state !== 'ACTIVE') { logger.info('balance check: no active card', { last4: gan.slice(-4), state: card?.state ?? 'none' }); return json(404, { error: 'not_found' }) }
+    logger.info('balance check', { last4: gan.slice(-4), balanceCents: card.balanceCents })
     return json(200, { data: { balanceCents: card.balanceCents } })
   } catch (err) {
     logger.error('balance lookup failed', { error: err instanceof Error ? err.message : String(err) })

@@ -1,0 +1,22 @@
+---
+export const prerender = false
+
+import Layout from '@layouts/Layout.astro'
+import GiftCardFix from '@components/gift-cards/GiftCardFix'
+import { giftCardContent } from '@config/gift-card-content'
+
+/**
+ * The buyer's "Wrong address? Fix it" link (src/lib/gift-card-fix.ts). The link is the key, so the page runs
+ * with no analytics and no referrer (like the party host page): its events are reported from the server instead.
+ */
+---
+
+<Layout title="Fix a gift card" description="Change who your Hometown Studio gift card goes to." noindex noAnalytics noReferrer>
+  <section class="max-w-xl mx-auto px-4 sm:px-6 py-24">
+    <div class="glass rounded-2xl p-6 sm:p-8 fade-in">
+      <p class="eyebrow tone-party mb-2">Gift card</p>
+      <h1 class="text-3xl sm:text-4xl font-heading font-bold mb-5" style="color: var(--color-dark);">{giftCardContent.fix.title}</h1>
+      <GiftCardFix client:load />
+    </div>
+  </section>
+</Layout>

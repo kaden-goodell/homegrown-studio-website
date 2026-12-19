@@ -5,6 +5,7 @@ import { listSales, isDue } from '@lib/gift-card-sales'
 import { finishSale } from '@lib/gift-card-fulfil'
 import { sendGiftCardOwnerNotice } from '@lib/gift-card-emails'
 import { SITE_URL } from '@config/site-url'
+import { reportServerEvent } from '@lib/posthog-server'
 import { createLogger } from '@lib/logger'
 
 export const prerender = false
@@ -33,7 +34,11 @@ export const POST: APIRoute = async ({ request }) => {
   for (const sale of due) {
     try {
       const after = await finishSale(sale, SITE_URL, now)
-      if (after.sentAt && !sale.sentAt) result.sent++
+      if (after.sentAt && !sale.sentAt) {
+        result.sent++
+        logger.info('scheduled gift card sent', { id: sale.id, via: sale.recipient.via, sendOn: sale.sendOn })
+        await reportServerEvent({ requestUrl: SITE_URL, event: 'gift_card_sent_on_day', distinctId: sale.buyer.email, properties: { reference: sale.id, via: sale.recipient.via, amount: sale.amountCents / 100, send_on: sale.sendOn }, simulated: !!sale.simulated }).catch(() => undefined)
+      }
       if (after.sendError) {
         result.failed.push(sale.id)
         await sendGiftCardOwnerNotice(after, `Sending the card failed (${after.sendError}). Send it by hand.`).catch(() => undefined)

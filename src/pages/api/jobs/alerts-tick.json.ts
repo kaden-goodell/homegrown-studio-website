@@ -5,6 +5,7 @@ import { WATCHDOG_EVERY_MINUTES } from '@config/alerts'
 import { sweepIncidents } from '@lib/booking-alarms'
 import { liveChecks, runWatchdog } from '@lib/watchdog'
 import { refreshWorkshopSnapshot } from '@lib/workshop-snapshot'
+import { checkGiftCardBounces } from '@lib/gift-card-bounces'
 import { createLogger } from '@lib/logger'
 
 export const prerender = false
@@ -47,9 +48,15 @@ export const POST: APIRoute = async ({ request }) => {
   if (!allowed(request)) return json({ error: 'Unauthorized' }, 401)
   // Square's class list is saved first, so the robot customer (and every visitor) reads the copy.
   // Every other tick (10 minutes) to keep Netlify compute down; the copy counts as fresh for 25 minutes.
-  const [swept, snapshot] = await Promise.all([sweepIncidents(), snapshotDue(new Date()) ? refreshSnapshot() : Promise.resolve(null)])
+  // Gift card bounces ride the same 10-minute marks (read-only look at the sending inbox; never throws).
+  const tenMinuteMark = snapshotDue(new Date())
+  const [swept, snapshot, giftCardBounces] = await Promise.all([
+    sweepIncidents(),
+    tenMinuteMark ? refreshSnapshot() : Promise.resolve(null),
+    tenMinuteMark ? checkGiftCardBounces(SITE_URL) : Promise.resolve(null),
+  ])
   const watchdog = watchdogDue(new Date()) ? await runWatchdog(liveChecks(SITE_URL)) : null
-  return json({ data: { swept, snapshot, watchdog } }, 200)
+  return json({ data: { swept, snapshot, watchdog, giftCardBounces } }, 200)
 }
 
 /** Refresh on the 10-minute marks (the tick runs every 5). */
