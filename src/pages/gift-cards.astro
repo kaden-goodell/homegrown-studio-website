@@ -1,0 +1,128 @@
+---
+export const prerender = true
+
+import Layout from '@layouts/Layout.astro'
+import { giftCardContent as c } from '@config/gift-card-content'
+
+// Fanned stack, back to front. The front card is the everyday cream one.
+const designs = ['holiday', 'brown', 'pink', 'cream'] as const
+const stepTones = ['var(--craft-pink-ink)', 'var(--craft-marigold-ink)', 'var(--craft-green-ink)']
+---
+
+<Layout
+  title="Gift Cards"
+  description="Hometown Studio gift cards for parties, Craft Café crafts and anything at the studio in Madison, AL. Emailed right away or on the day you choose."
+>
+  <section class="max-w-5xl mx-auto px-4 sm:px-6 pb-20" style="padding-top: 5.5rem;">
+    <div class="gc-hero">
+      <div class="gc-copy fade-in">
+        <p class="eyebrow tone-party mb-2">{c.pageEyebrow}</p>
+        <h1 class="text-4xl sm:text-5xl font-heading font-bold" style="color: var(--color-dark);">{c.pageTitle}</h1>
+        <p class="text-base sm:text-lg mt-4" style="color: var(--color-text);">{c.pageLead}</p>
+        <div class="gc-actions">
+          <a href={c.buyUrl} class="btn btn-primary btn-lg" data-gift-card="buy">{c.buyButton}</a>
+          <a href={c.balanceUrl} class="btn btn-secondary btn-lg" data-gift-card="balance">{c.balanceButton}</a>
+        </div>
+      </div>
+
+      <a href={c.buyUrl} class="gc-fan fade-in" aria-label={c.buyButton} data-gift-card="buy">
+        {designs.map((d, i) => (
+          <img
+            src={`/images/gift-cards/${d}.jpg`}
+            alt={c.designsAlt[d]}
+            width="1280"
+            height="800"
+            class={`gc-card gc-card-${i}`}
+            loading={i === designs.length - 1 ? 'eager' : 'lazy'}
+          />
+        ))}
+      </a>
+    </div>
+
+    <div class="mt-16">
+      <h2 class="text-2xl sm:text-3xl font-heading font-bold md:text-center" style="color: var(--color-dark);">{c.stepsTitle}</h2>
+      <ol class="gc-steps">
+        {c.steps.map((s, i) => (
+          <li class="glass rounded-2xl p-6">
+            <span class="gc-num" style={`background: ${stepTones[i]};`}>{i + 1}</span>
+            <h3 class="text-lg font-heading font-bold mt-3" style="color: var(--color-dark);">{s.title}</h3>
+            <p class="mt-1" style="color: var(--color-text);">{s.body}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="text-sm mt-8 md:text-center" style="color: var(--color-muted);">{c.finePrint}</p>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .gc-hero {
+    display: grid;
+    gap: 3rem;
+    align-items: center;
+  }
+  @media (min-width: 900px) {
+    .gc-hero { grid-template-columns: 1fr 1.05fr; }
+  }
+  .gc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+  }
+
+  /* Four card designs fanned like a hand of cards; they spread a little on hover. */
+  .gc-fan {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 12;
+    max-width: 560px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .gc-card {
+    position: absolute;
+    left: 8%;
+    top: 18%;
+    width: 84%;
+    height: auto;
+    border-radius: 18px;
+    box-shadow: 0 18px 40px -18px rgba(61, 50, 41, 0.45), 0 2px 6px rgba(61, 50, 41, 0.12);
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform-origin: 50% 120%;
+  }
+  .gc-card-0 { transform: rotate(-14deg) translateX(-6%); }
+  .gc-card-1 { transform: rotate(-5deg) translateX(-2%); }
+  .gc-card-2 { transform: rotate(5deg) translateX(2%); }
+  .gc-card-3 { transform: rotate(0deg) translateY(6%); }
+  @media (hover: hover) {
+    .gc-fan:hover .gc-card-0 { transform: rotate(-20deg) translateX(-10%); }
+    .gc-fan:hover .gc-card-1 { transform: rotate(-8deg) translateX(-4%); }
+    .gc-fan:hover .gc-card-2 { transform: rotate(9deg) translateX(5%); }
+    .gc-fan:hover .gc-card-3 { transform: rotate(0deg) translateY(3%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gc-card { transition: none; }
+  }
+
+  .gc-steps {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    list-style: none;
+    padding: 0;
+  }
+  @media (min-width: 768px) {
+    .gc-steps { grid-template-columns: repeat(3, 1fr); }
+  }
+  .gc-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9999px;
+    color: #fff;
+    font-weight: 700;
+  }
+</style>

@@ -6,6 +6,11 @@ export const shopContent = {
   pageEyebrow: 'Shop',
   pageTitle: 'Little things you can take home',
   pageLead: 'Made by us at the studio, from your photos.',
+  giftCards: {
+    title: 'Gift Cards',
+    blurb: 'Any amount, emailed right away or on the day you choose. Good for parties, Craft Café crafts and anything at the studio.',
+    button: 'See gift cards',
+  },
   magnets: {
     title: 'Photo Magnets',
     blurb: 'Your favorite photos as 2 inch square fridge magnets. Sold in sets of 6.',

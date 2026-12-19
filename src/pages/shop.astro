@@ -42,5 +42,13 @@ import { shopContent as c } from '@config/shop-content'
         </div>
       </article>
     )}
+    <a href="/gift-cards" class="glass rounded-2xl p-6 sm:p-8 grid gap-4 sm:grid-cols-2 items-center mt-6" style="text-decoration: none;">
+      <img src="/images/gift-cards/cream.jpg" alt="A Hometown Studio gift card" class="rounded-xl w-full" style="aspect-ratio: 16/10; object-fit: cover;" loading="lazy" />
+      <div class="grid gap-3">
+        <h2 class="text-2xl font-heading font-bold" style="color: var(--color-dark);">{c.giftCards.title}</h2>
+        <p style="color: var(--color-text);">{c.giftCards.blurb}</p>
+        <div><span class="btn btn-secondary">{c.giftCards.button}</span></div>
+      </div>
+    </a>
   </section>
 </Layout>
