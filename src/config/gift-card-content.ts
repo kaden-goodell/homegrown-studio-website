@@ -113,8 +113,20 @@ export const giftCardContent = {
     ],
     button: 'See what’s coming up',
     balanceLink: 'Check your balance',
-    text: (from: string, amount: string, gan: string, note: string) =>
-      `${from} sent you a ${amount} Hometown Studio gift card!${note ? ` "${note}"` : ''} Card number ${gan}. Show it at the register or use it online at ourhometownstudio.com`,
+    seeCard: 'See your card',
+    text: (from: string, amount: string, gan: string, note: string, link: string) =>
+      `${from} sent you a ${amount} Hometown Studio gift card!${note ? ` "${note}"` : ''} See your card: ${link} Card number ${gan}. Show it at the register or use it when you book online.`,
+  },
+
+  /** The "See your card" page the text and email link to (/gift-cards/c/…). */
+  view: {
+    pageTitle: 'Your Hometown Studio gift card',
+    pageDescription: 'A Hometown Studio gift card, good for parties, Craft Café crafts and anything at the studio.',
+    balanceLabel: 'Left on the card',
+    balanceUnknown: 'We couldn’t check the balance just now. Ask us at the register.',
+    used: 'This card has been used up. Thanks for coming to make something!',
+    notFound: 'We couldn’t find that gift card. The link may be cut off. Try opening it again from the text or email.',
+    showIt: 'Show this page at the register or read them the card number.',
   },
 
   /** The buyer's receipt. */
