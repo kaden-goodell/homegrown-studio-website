@@ -3,8 +3,9 @@
  * clicks to alerts"). Apple Pay on parties did nothing from July to November;
  * the Oct 20 customer tapped it 28 times and nobody knew.
  *
- * Three or more taps on the same thing within a second, close together, is a
- * rage tap. Reported once per thing per page load through the same browser
+ * Three or more taps on the same live button, link or field within a second,
+ * close together, is a rage tap. Pictures, plain text and greyed-out buttons
+ * are left out. Reported once per thing per page load through the same browser
  * alarm the booking pop-ups use (/api/alerts/client.json, problem 'rage').
  *
  * Privacy: only the page path and a short label for what was tapped (its
@@ -20,14 +21,21 @@ export const RAGE_RADIUS_PX = 40
 
 const PRIVATE_PATHS = /^\/(staff|admin|waiver|party\/|invite)/
 
-/** The thing a person meant to tap: the nearest button/link/input, or the element itself. */
+/**
+ * The thing a person meant to tap: the nearest live button, link or field.
+ * Taps on pictures, text and cards that aren't links, and on greyed-out
+ * buttons, don't count (Kaden, 23 Dec 2026): they were all the alerts, and
+ * none of them was broken. A tap that never reaches a live control is null.
+ */
 export function tapTarget(path: EventTarget[]): Element | null {
   for (const t of path) {
     if (!(t instanceof Element)) continue
-    if (t.matches('button, a, [role=button], input, select, label, summary, apple-pay-button, [onclick]')) return t
+    if (t.matches('button, a[href], [role=button], input, select, textarea, label, summary, apple-pay-button, [onclick]')) {
+      const off = t.matches(':disabled') || t.getAttribute('aria-disabled') === 'true' || !!t.closest('fieldset:disabled')
+      return off ? null : t
+    }
   }
-  const first = path.find((t): t is Element => t instanceof Element)
-  return first ?? null
+  return null
 }
 
 /** A short, safe name for it: "button 'Pay with Apple Pay'". */

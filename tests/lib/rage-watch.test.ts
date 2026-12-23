@@ -27,6 +27,37 @@ describe('rage taps (Kaden, 16 Nov 2026: every rage tap texts him)', () => {
     const b = document.createElement('button'); const span = document.createElement('span'); b.appendChild(span)
     expect(tapTarget([span, b, document.body])).toBe(b)
   })
+  it('pictures, plain text and cards that are not links do not count', () => {
+    const card = document.createElement('div'); const img = document.createElement('img'); const p = document.createElement('p')
+    card.append(img, p); document.body.appendChild(card)
+    expect(tapTarget([img, card, document.body])).toBeNull()
+    expect(tapTarget([p, card, document.body])).toBeNull()
+    const noHref = document.createElement('a')
+    expect(tapTarget([noHref, document.body])).toBeNull()
+    card.remove()
+  })
+  it('greyed-out buttons do not count', () => {
+    const off = document.createElement('button'); off.disabled = true
+    const ariaOff = document.createElement('button'); ariaOff.setAttribute('aria-disabled', 'true')
+    document.body.append(off, ariaOff)
+    expect(tapTarget([off, document.body])).toBeNull()
+    expect(tapTarget([ariaOff, document.body])).toBeNull()
+    off.remove(); ariaOff.remove()
+  })
+  it('live links and fields still count', () => {
+    const a = document.createElement('a'); a.href = '/book'
+    const input = document.createElement('input')
+    expect(tapTarget([a, document.body])).toBe(a)
+    expect(tapTarget([input, document.body])).toBe(input)
+  })
+  it('hammering a picture sends nothing', () => {
+    const send = vi.fn()
+    const stop = startRageWatch(send)
+    const img = document.createElement('img'); document.body.appendChild(img)
+    for (let i = 0; i < 5; i++) img.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }))
+    expect(send).not.toHaveBeenCalled()
+    stop(); img.remove()
+  })
   it('reports once per thing per page load, even when a button swallows the tap', () => {
     const send = vi.fn()
     const stop = startRageWatch(send)
