@@ -1,0 +1,120 @@
+---
+export const prerender = false
+
+import Layout from '@layouts/Layout.astro'
+import { giftCardContent } from '@config/gift-card-content'
+import { readGiftCardViewToken } from '@lib/gift-card-view'
+import { getSale } from '@lib/gift-card-sales'
+import { groupGan } from '@lib/gift-card-emails'
+import { formatMoney } from '@lib/money'
+import { providers } from '@config/providers'
+import { createLogger } from '@lib/logger'
+
+/**
+ * "See your card" (src/lib/gift-card-view.ts): the link in the gift card text and email.
+ * The link is the key and the page shows the card number, so: no analytics, no referrer,
+ * not indexed, never cached, and the title/description (what link previews show) carry no number.
+ */
+const D = giftCardContent.delivery
+const V = giftCardContent.view
+const logger = createLogger('page:gift-card-view')
+const stepTones = ['var(--craft-pink-ink)', 'var(--craft-marigold-ink)', 'var(--craft-green-ink)']
+
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+const id = readGiftCardViewToken(Astro.params.token)
+const sale = id ? await getSale(id).catch(() => null) : null
+const ok = !!sale && !!sale.gan
+if (!ok) Astro.response.status = 404
+
+let balanceCents: number | null = null
+if (ok && !sale!.simulated) {
+  try {
+    const card = await providers.giftcard.fromGan(sale!.gan!)
+    if (card) balanceCents = card.balanceCents
+  } catch (err) {
+    logger.error('balance lookup failed', { id, error: err instanceof Error ? err.message : String(err) })
+  }
+}
+if (ok) logger.info('card viewed', { id, hasBalance: balanceCents !== null })
+
+const toMe = sale?.recipient.via === 'me'
+const from = sale ? sale.buyer.name.trim().split(/\s+/)[0] : ''
+const amount = sale ? formatMoney(sale.amountCents) : ''
+const gan = sale?.gan ? groupGan(sale.gan) : ''
+---
+
+<Layout title={V.pageTitle} description={V.pageDescription} noindex noAnalytics noReferrer>
+  <section class="max-w-xl mx-auto px-4 sm:px-6 pb-20" style="padding-top: 5.5rem;">
+    {!ok ? (
+      <div class="glass rounded-2xl p-6 sm:p-8 fade-in">
+        <p class="eyebrow tone-party mb-2">{D.amountLabel}</p>
+        <p style="color: var(--color-text);">{V.notFound}</p>
+        <a href="/gift-cards#balance" class="btn btn-secondary mt-5">{D.balanceLink}</a>
+      </div>
+    ) : (
+      <div class="fade-in">
+        <div class="text-center">
+          <p class="eyebrow tone-party mb-2">{toMe ? D.headlineMe : D.eyebrow}</p>
+          <h1 class="text-3xl sm:text-4xl font-heading font-bold" style="color: var(--color-dark);">{toMe ? D.headlineMe : D.headline(from)}</h1>
+        </div>
+
+        <img src={`/images/gift-cards/${sale!.design}.jpg`} alt={giftCardContent.designsAlt[sale!.design]} width="1280" height="800" class="gcv-card" />
+
+        {sale!.note && (
+          <div class="glass rounded-2xl p-6 mt-6 text-center">
+            <p class="font-heading italic text-xl" style="color: var(--color-dark);">&ldquo;{sale!.note}&rdquo;</p>
+            {!toMe && <p class="mt-2 text-sm font-semibold" style="color: var(--craft-pink-ink);">{D.noteFrom(from)}</p>}
+          </div>
+        )}
+
+        <div class="glass rounded-2xl mt-4 gcv-ticket">
+          <div class="gcv-half gcv-left">
+            <div class="gcv-label">{balanceCents === null ? D.amountLabel : V.balanceLabel}</div>
+            <div class="gcv-amount">{balanceCents === null ? amount : formatMoney(balanceCents)}</div>
+          </div>
+          <div class="gcv-half">
+            <div class="gcv-label">{D.numberLabel}</div>
+            <div class="gcv-gan">{gan}</div>
+          </div>
+        </div>
+        <p class="text-sm text-center mt-3" style="color: var(--color-text);">
+          {balanceCents === 0 ? V.used : balanceCents === null && !sale!.simulated ? V.balanceUnknown : V.showIt}
+        </p>
+
+        <h2 class="text-2xl font-heading font-bold text-center mt-10 mb-4" style="color: var(--color-dark);">{D.howTitle}</h2>
+        <ol class="gcv-steps">
+          {D.how.map((h, i) => (
+            <li class="glass rounded-2xl p-5">
+              <span class="gcv-num" style={`background: ${stepTones[i]};`}>{i + 1}</span>
+              <div>
+                <h3 class="font-heading font-bold" style="color: var(--color-dark);">{h.title}</h3>
+                <p class="text-sm mt-1" style="color: var(--color-text);">{h.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div class="text-center mt-8">
+          <a href="/calendar" class="btn btn-primary btn-lg">{D.button}</a>
+        </div>
+      </div>
+    )}
+  </section>
+</Layout>
+
+<style>
+  .gcv-card { display: block; width: 100%; height: auto; margin-top: 1.75rem; border-radius: 18px; box-shadow: 0 22px 40px -18px rgba(61, 50, 41, 0.55); }
+  .gcv-ticket { display: flex; align-items: stretch; }
+  .gcv-half { flex: 1; text-align: center; padding: 1.25rem 0.75rem; }
+  .gcv-left { flex: 0 0 36%; border-right: 2px dashed rgba(61, 50, 41, 0.18); }
+  .gcv-label { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--color-text); opacity: 0.75; }
+  .gcv-amount { font-family: var(--font-heading); font-size: 2.25rem; font-weight: 700; line-height: 1.15; color: var(--color-dark); padding-top: 0.25rem; }
+  .gcv-gan { font-family: 'SF Mono', Menlo, Consolas, monospace; font-size: 1.2rem; font-weight: 700; letter-spacing: 1px; color: var(--color-dark); padding-top: 0.5rem; user-select: all; }
+  .gcv-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+  .gcv-steps li { display: flex; gap: 0.9rem; align-items: flex-start; }
+  .gcv-num { flex: none; width: 34px; height: 34px; border-radius: 999px; color: #fff; font-weight: 700; display: grid; place-items: center; }
+  @media (max-width: 440px) {
+    .gcv-ticket { flex-direction: column; }
+    .gcv-left { border-right: 0; border-bottom: 2px dashed rgba(61, 50, 41, 0.18); }
+  }
+</style>

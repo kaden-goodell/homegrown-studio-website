@@ -10,6 +10,7 @@ import { giftCardContent } from '@config/gift-card-content'
 import { SITE_URL } from '@config/site-url'
 import type { GiftCardSale } from '@lib/gift-card-sales'
 import { giftCardFixUrl } from '@lib/gift-card-fix'
+import { giftCardViewUrl } from '@lib/gift-card-view'
 
 const logger = createLogger('gift-card-emails')
 const D = giftCardContent.delivery
@@ -86,11 +87,12 @@ export function giftCardEmail(sale: GiftCardSale, origin: string): { subject: st
   const gan = groupGan(sale.gan ?? '')
   const site = imageOrigin(origin)
   const intro = toMe ? D.forYou(amount) : D.sentYou(amount)
+  const viewUrl = giftCardViewUrl(origin, sale.id)
   const subject = toMe ? D.subjectToBuyer : D.subject(from)
   const text = [
     D.hello(first(sale.recipient.name)), toMe ? intro : `${D.headline(from)}. ${intro}`,
     sale.note ? `"${sale.note}"` + (toMe ? '' : ` ${D.noteFrom(from)}`) : '',
-    `${D.numberLabel} ${gan}`, `${D.amountLabel} ${amount}`,
+    `${D.numberLabel} ${gan}`, `${D.amountLabel} ${amount}`, `${D.seeCard}: ${viewUrl}`,
     `${D.howTitle}\n${D.how.map((h) => `• ${h.title}: ${h.body}`).join('\n')}`,
     `${D.button} ${home()}/calendar`, where(),
   ].filter(Boolean).join('\n\n')
@@ -125,7 +127,7 @@ ${D.how.map((h, i) => `<table role="presentation" width="100%" cellpadding="0" c
 </tr></table>`).join('')}
 </td></tr>
 <tr><td class="px" align="center" style="padding:24px 34px 40px">
-${btn(`${home()}/calendar`, D.button)}${btnOutline(`${home()}/gift-cards#balance`, D.balanceLink)}
+${btn(`${home()}/calendar`, D.button)}${btnOutline(viewUrl, D.seeCard)}
 </td></tr>`
   return { subject, text, html: shell(site, subject, toMe ? D.forYou(amount) : D.preheader(from, amount), rows) }
 }
@@ -139,7 +141,7 @@ export async function sendGiftCard(sale: GiftCardSale, origin: string): Promise<
   if (!sale.gan) throw new Error('No card number yet')
   const v = sale.recipient.via
   const text = async () => {
-    await sendQuoText({ to: sale.recipient.phone!, content: D.text(first(sale.buyer.name), formatMoney(sale.amountCents), groupGan(sale.gan!), sale.note) })
+    await sendQuoText({ to: sale.recipient.phone!, content: D.text(first(sale.buyer.name), formatMoney(sale.amountCents), groupGan(sale.gan!), sale.note, giftCardViewUrl(origin, sale.id)) })
     logger.info('gift card texted', { id: sale.id })
     return true
   }
