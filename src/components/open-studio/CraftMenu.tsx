@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { trackCraftMenu, trackViewItemList } from '@lib/analytics'
+import { trackCraftMenu, trackViewItem, trackViewItemList } from '@lib/analytics'
+import BookingPanel from '@components/shared/BookingPanel'
 
 interface Craft {
   id: string
@@ -16,6 +17,12 @@ interface Craft {
 export default function CraftMenu() {
   const [crafts, setCrafts] = useState<Craft[] | null>(null)
   const [error, setError] = useState(false)
+  /** The craft open in the pop-up (Kaden, 22 Dec 2026: the card's "…" had no way to read the rest). */
+  const [open, setOpen] = useState<Craft | null>(null)
+  const openCraft = (c: Craft) => {
+    setOpen(c)
+    trackViewItem({ item_id: c.id, item_name: c.name, item_category: 'cafe' })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -83,7 +90,17 @@ export default function CraftMenu() {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(16rem, 1fr))', gap: '1.5rem' }}>
       {crafts.map((c) => (
-        <div key={c.id} className="glass hover-card" style={{ borderRadius: '1rem', overflow: 'hidden' }}>
+        <div
+          key={c.id}
+          role="button"
+          tabIndex={0}
+          onClick={() => openCraft(c)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCraft(c) } }}
+          aria-haspopup="dialog"
+          aria-label={`${c.name}: read more`}
+          className="glass hover-card"
+          style={{ borderRadius: '1rem', overflow: 'hidden', cursor: 'pointer' }}
+        >
           {c.imageUrl && (
             <img src={c.imageUrl} alt={c.name} loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover' }} />
           )}
@@ -107,9 +124,24 @@ export default function CraftMenu() {
                 {c.description}
               </p>
             )}
+            {c.description && (
+              <span style={{ display: 'inline-block', marginTop: '0.5rem', fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-primary)' }}>
+                Read more
+              </span>
+            )}
           </div>
         </div>
       ))}
+      {open && (
+        <BookingPanel title={open.name} onRequestClose={() => setOpen(null)} stepKey={open.id} width="narrow">
+          {open.imageUrl && (
+            <img src={open.imageUrl} alt={open.name} style={{ display: 'block', width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: '0.75rem' }} />
+          )}
+          {open.description && (
+            <p style={{ marginTop: '1rem', fontSize: '1rem', lineHeight: 1.65, color: 'var(--color-text)', whiteSpace: 'pre-line' }}>{open.description}</p>
+          )}
+        </BookingPanel>
+      )}
     </div>
   )
 }
