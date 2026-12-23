@@ -436,7 +436,14 @@ export const siteConfig: SiteConfig = {
     },
     { label: 'Workshops', href: '/workshops' },
     { label: 'Craft Café', href: '/craft-cafe' },
-    { label: 'Shop', href: '/shop' },
+    {
+      // Gift Cards joins Shop (Kaden, 23 Dec 2026). Stays even while /shop is hidden.
+      label: 'Shop',
+      children: [
+        { label: 'Photo Magnets', href: '/shop' },
+        { label: 'Gift Cards', href: '/gift-cards' },
+      ],
+    },
     { label: 'Calendar', href: '/calendar' },
     {
       label: 'About',

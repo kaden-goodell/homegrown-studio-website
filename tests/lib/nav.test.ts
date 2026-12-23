@@ -30,8 +30,14 @@ describe('the site menu (Kaden picked option A, 17 Oct 2026)', () => {
     expect(nav[5].children).toEqual([{ label: 'Our Story', href: '/about' }, { label: 'Teach a Class', href: '/teach' }, { label: 'Contact', href: '/contact' }])
   })
 
+  it('Shop holds Photo Magnets and Gift Cards', () => {
+    expect(nav[3].href).toBeUndefined()
+    expect(nav[3].children).toEqual([{ label: 'Photo Magnets', href: '/shop' }, { label: 'Gift Cards', href: '/gift-cards' }])
+    expect(navHoldsPath(nav[3], '/gift-cards/')).toBe(true)
+  })
+
   it('the footer gets every page, in order, groups opened up', () => {
-    expect(flatNav(nav).map((i) => i.href)).toEqual(['/book', '/private-events', '/workshops', '/craft-cafe', '/shop', '/calendar', '/about', '/teach', '/contact'])
+    expect(flatNav(nav).map((i) => i.href)).toEqual(['/book', '/private-events', '/workshops', '/craft-cafe', '/shop', '/gift-cards', '/calendar', '/about', '/teach', '/contact'])
   })
 
   it('a group holds the page you are on when any of its pages is it', () => {
@@ -54,8 +60,9 @@ describe('the site menu (Kaden picked option A, 17 Oct 2026)', () => {
 
 describe('shop in the menu', () => {
   it('stays hidden until the shop is live', () => {
-    const hrefs = (n: ReturnType<typeof buildNav>) => n.map((i) => i.href)
+    const hrefs = (n: ReturnType<typeof buildNav>) => flatNav(n).map((i) => i.href)
     expect(hrefs(buildNav(siteConfig, { kitsVisible: false, shopVisible: false }))).not.toContain('/shop')
+    expect(hrefs(buildNav(siteConfig, { kitsVisible: false, shopVisible: false }))).toContain('/gift-cards')
     expect(hrefs(buildNav(siteConfig, { kitsVisible: false, shopVisible: true }))).toContain('/shop')
   })
 })
