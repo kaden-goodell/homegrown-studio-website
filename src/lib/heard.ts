@@ -26,4 +26,3 @@ const KEYS = new Set<string>(HEARD_OPTIONS.map(([k]) => k))
 export const isHeard = (v: unknown): v is Heard => typeof v === 'string' && KEYS.has(v)
 
 export const HEARD_LABEL = 'How did you hear about us?'
-export const HEARD_MISSING = 'Pick how you heard about us.'

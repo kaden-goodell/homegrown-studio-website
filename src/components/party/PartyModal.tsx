@@ -59,7 +59,7 @@ import {
   trackAddToCalendar,
 } from '@lib/analytics'
 import { attributionWithHeard } from '@lib/attribution'
-import HeardField, { type HeardFieldHandle } from '@components/shared/HeardField'
+import HeardField from '@components/shared/HeardField'
 import type { Heard } from '@lib/heard'
 
 interface PartyModalProps {
@@ -275,7 +275,6 @@ export default function PartyModal({ onClose, initialStart, initialCraftId, init
   const paymentFormRef = useRef<PaymentFormRef>(null)
   const contactRef = useRef<ContactFieldsHandle>(null)
   const [heard, setHeard] = useState<Heard | ''>('')
-  const heardRef = useRef<HeardFieldHandle>(null)
   const policyRef = useRef<HTMLInputElement>(null)
   // UI review (3 Nov): picking a date brings its start times into view (they sit under the date list).
   const timesRef = useRef<HTMLDivElement>(null)
@@ -875,7 +874,7 @@ export default function PartyModal({ onClose, initialStart, initialCraftId, init
   /** Marks what's missing, goes to it, and says whether payment can go ahead. */
   function readyToPay(): boolean {
     const contactFilled = contactRef.current?.check() ?? contactIsUsable(contact, { phoneRequired: true })
-    const contactOk = (heardRef.current?.check(contactFilled) ?? true) && contactFilled
+    const contactOk = contactFilled
     if (!agreedToPolicy) {
       setPolicyProblem(true)
       if (contactOk) {
@@ -1808,7 +1807,7 @@ export default function PartyModal({ onClose, initialStart, initialCraftId, init
         }}
       >
         <ContactFields ref={contactRef} value={contact} onChange={setContact} phoneRequired disabled={processing} />
-        <HeardField ref={heardRef} value={heard} onChange={setHeard} disabled={processing} />
+        <HeardField value={heard} onChange={setHeard} disabled={processing} />
 
         <div style={{ margin: '1.25rem 0' }}>
           <PartyPriceSummary summary={summary} />
